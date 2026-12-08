@@ -103,6 +103,36 @@ export default function Home() {
         })}
       </div>
     </section>
+    <section className="section-head game-stats-heading"><div><div className="eyebrow">LIVE TEAM PERFORMANCE</div><h3>Game Stats</h3><p className="section-sub">Live team comparison from the FIBA boxscore feed.</p></div><span className="live-pill">● LIVE · 3s SYNC</span></section>
+    <section className="game-stats-board">
+      <div className="game-stats-title">GAME STATS</div>
+      <div className="game-stats-teams">
+        {[liveStats?.home,liveStats?.away].map((team:any,index:number)=><div className={index===0?"game-team home":"game-team away"} key={index}>
+          {team?.logoUrl ? <img className="game-team-flag" src={team.logoUrl} alt="" /> : <span className="game-team-flag fallback-flag">{team?.teamCode||"🏀"}</span>}
+          <b>{team?.team|| (index===0?"HOME TEAM":"AWAY TEAM")}</b>
+          <strong>{team?.score??"—"}</strong>
+        </div>)}
+      </div>
+      <div className="game-stats-rows">
+        {[
+          {label:"2 POINTS",key:"twoPointers"},
+          {label:"3 POINTS",key:"threePointers"},
+          {label:"FREE THROWS",key:"freeThrows"}
+        ].map(row=>{
+          const home=liveStats?.home?.[row.key]||{};
+          const away=liveStats?.away?.[row.key]||{};
+          const pct=(v:any)=>Number(v.percentage??0).toFixed(1).replace(/\.0$/,"")+"%";
+          return <div className="game-stat-row" key={row.key}>
+            <div className="game-stat-value home-value"><b>{home.made??0}/{home.attempted??0}</b><span>{pct(home)}</span></div>
+            <div className="game-stat-label">{row.label}</div>
+            <div className="game-stat-value away-value"><span>{pct(away)}</span><b>{away.made??0}/{away.attempted??0}</b></div>
+          </div>;
+        })}
+        <div className="game-stat-row summary-row"><div className="game-stat-value home-value"><b>{liveStats?.home?.score??"—"}</b></div><div className="game-stat-label">POINTS</div><div className="game-stat-value away-value"><b>{liveStats?.away?.score??"—"}</b></div></div>
+        <div className="game-stat-row summary-row"><div className="game-stat-value home-value"><b>{liveStats?.home?.pointsFromTurnovers??0}</b></div><div className="game-stat-label">POINTS FROM TURNOVERS</div><div className="game-stat-value away-value"><b>{liveStats?.away?.pointsFromTurnovers??0}</b></div></div>
+      </div>
+      {!liveStats && <div className="game-stats-wait">Waiting for live team statistics…</div>}
+    </section>
     <section className="section-head raw-heading"><div><div className="eyebrow">DATABASE · ORIGINAL PAYLOADS</div><h3>Raw Feed Explorer</h3><p className="section-sub">Incoming FIBA TV Client messages stored in the database. Select a row to inspect its complete JSON.</p></div><span className="live-pill">{totalFiltered.toLocaleString()} RECORDS</span></section>
     <section className="feed-filters">
       <label>FEED TYPE<select value={filterType} onChange={e=>setFilterType(e.target.value)}><option value="">All feed types</option>{feedTypes.map(x=><option key={x.feedType} value={x.feedType}>{x.feedType} ({x.count})</option>)}</select></label>
