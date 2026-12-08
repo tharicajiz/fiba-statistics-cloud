@@ -136,3 +136,14 @@ class StandingsSnapshot(Base):
     lost: Mapped[int | None] = mapped_column(Integer)
     standing_points: Mapped[float | None] = mapped_column(Float)
     raw: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class LiveFeedSnapshot(Base):
+    """Latest complete payload for each live FIBA feed type and match."""
+    __tablename__ = "live_feed_snapshots"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    match_fiba_id: Mapped[str] = mapped_column(String(80), index=True)
+    feed_type: Mapped[str] = mapped_column(String(80), index=True)
+    payload: Mapped[dict] = mapped_column(JSON, default=dict)
+    received_at: Mapped[object] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    __table_args__ = (UniqueConstraint("match_fiba_id", "feed_type", name="uq_live_feed_match_type"),)
