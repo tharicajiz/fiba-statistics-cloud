@@ -23,3 +23,22 @@
 .feed-empty{padding:28px 16px;color:var(--muted);font-size:12px;text-align:center;line-height:1.6}
 .json-empty{min-height:200px;display:grid;place-items:center}
 @media(max-width:850px){.feed-layout{grid-template-columns:1fr}.feed-list{max-height:360px;overflow:auto}}
+
+.live-stats-heading{margin-top:42px}
+.live-stats-panel{background:#0e1826;border:1px solid var(--line);border-radius:14px;padding:16px}
+.live-stats-toolbar{display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.live-stats-toolbar label{display:grid;gap:7px;color:var(--muted);font:10px "DM Mono";letter-spacing:1px;min-width:min(100%,420px)}
+.live-stats-toolbar select{background:#091321;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:11px 12px;font:12px Manrope;outline:none;width:100%}
+.live-last-update{font:10px "DM Mono";color:var(--cyan)}
+.top-scorer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.top-scorer-card{background:linear-gradient(145deg,#122235,#0b1522);border:1px solid #2a4058;border-radius:12px;padding:17px;min-width:0}
+.top-scorer-label{font:10px "DM Mono";letter-spacing:1.5px;color:var(--cyan)}
+.top-scorer-card h4{font-size:17px;margin:9px 0 15px}
+.top-player{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.top-player>div{display:grid;gap:4px;min-width:0}.top-player b{font-size:14px;overflow-wrap:anywhere}.top-player small{font:10px "DM Mono";color:var(--muted)}
+.top-player strong{font-size:27px;color:var(--cyan);white-space:nowrap}.top-player strong small{font-size:10px}
+.top-player-empty,.live-hint{font-size:12px;color:var(--muted);padding:16px 0}
+.live-hint{padding:10px 12px;margin-bottom:12px;border:1px solid #5a4b2b;background:#2a2418;border-radius:8px;color:#f1d39c}
+.team-score-footer{border-top:1px solid var(--line);padding-top:12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;font:10px "DM Mono";color:var(--muted)}
+.team-score-footer b{font-size:20px;color:var(--text)}
+@media(max-width:650px){.top-scorer-grid{grid-template-columns:1fr}.live-stats-toolbar label{min-width:100%}}
