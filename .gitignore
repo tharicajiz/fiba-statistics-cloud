@@ -9,4 +9,7 @@ node_modules/
 .next/
 spool/
 *.log
+*.db
+*.sqlite
+*.sqlite3
 .DS_Store
