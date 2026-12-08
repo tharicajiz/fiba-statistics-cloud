@@ -15,7 +15,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-SERVER_IP = os.getenv("FIBA_TV_HOST", "10.10.40.16")
+SERVER_IP = os.getenv("FIBA_TV_HOST", "172.16.15.219")
 SERVER_PORT = int(os.getenv("FIBA_TV_PORT", "7677"))
 API_URL = os.getenv("FIBA_CLOUD_API_URL", "")
 API_KEY = os.getenv("FIBA_AGENT_API_KEY", "")
