@@ -224,6 +224,7 @@ def _live_statistics_payload(db: Session, match_id: str):
             "freeThrows": {"made": team_total.get("sFreeThrowsMade", 0), "attempted": team_total.get("sFreeThrowsAttempted", 0), "percentage": _pct(team_total.get("sFreeThrowsMade"), team_total.get("sFreeThrowsAttempted"))},
             "rebounds": team_total.get("sReboundsTotal", team_total.get("sReboundsPersonal", 0)),
             "pointsFromTurnovers": team_total.get("sPointsFromTurnovers", 0),
+            "fastBreakPoints": team_total.get("sPointsFastBreak", 0),
             "assists": team_total.get("sAssists", 0), "steals": team_total.get("sSteals", 0),
             "blocks": team_total.get("sBlocks", 0), "turnovers": team_total.get("sTurnovers", 0),
             "raw": team_total,
@@ -298,7 +299,7 @@ def write_titler_json_outputs(db: Session, match_id: str) -> dict:
             "two_points": shooting(home, "twoPointers"),
             "three_points": shooting(home, "threePointers"),
             "free_throws": shooting(home, "freeThrows"),
-            "points_from_turnovers": home.get("pointsFromTurnovers"),
+            "fast_break_points": home.get("fastBreakPoints"),
         },
         "away": {
             "team_name": away.get("team"),
@@ -308,7 +309,7 @@ def write_titler_json_outputs(db: Session, match_id: str) -> dict:
             "two_points": shooting(away, "twoPointers"),
             "three_points": shooting(away, "threePointers"),
             "free_throws": shooting(away, "freeThrows"),
-            "points_from_turnovers": away.get("pointsFromTurnovers"),
+            "fast_break_points": away.get("fastBreakPoints"),
         },
         "last_updated_utc": now,
     }
