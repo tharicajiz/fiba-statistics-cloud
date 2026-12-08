@@ -30,7 +30,7 @@ cd agent
 py -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-$env:FIBA_TV_HOST='10.10.40.16'
+$env:FIBA_TV_HOST='172.16.15.219'
 $env:FIBA_TV_PORT='7677'
 $env:FIBA_CLOUD_API_URL='https://YOUR-CLOUD-DOMAIN/api/v1/ingest'
 $env:FIBA_AGENT_API_KEY='YOUR-AGENT-API-KEY'
@@ -77,3 +77,12 @@ This replays the actual supplied sample payloads in dependency order. It is safe
 - Officials are read only from the FIBA `officials` feed. Blank FIBA assignments remain blank; the app does not add placeholder people.
 - Player points use FIBA `sPoints` as the authoritative total. Two-point and three-point score contributions are additionally calculated as made shots × 2 and × 3 for display/exports.
 - The first dashboard polls the API every five seconds. WebSocket push and richer match detail pages are the next UI iteration.
+
+
+## Live match outputs
+The API stores the latest complete FIBA TV payload per match and feed type in `live_feed_snapshots`, while retaining the immutable raw-message audit log. The live output endpoints are calculated from the latest status and boxscore snapshots plus the match roster:
+- `GET /api/v1/matches/{fibaMatchId}/live.json` — score, period, clock, possession, team fouls and timeouts.
+- `GET /api/v1/matches/{fibaMatchId}/statistics.json` — player boxscore, shooting percentages and top scorers.
+- `GET /api/v1/matches/{fibaMatchId}/outputs.json` — combined live match, player, team and recent play-by-play output.
+
+The latest-feed table is created automatically by SQLAlchemy on backend startup for existing SQLite development databases. The raw feed log remains the source audit trail; calculated outputs are served from the database and are not separate local files in this iteration.
