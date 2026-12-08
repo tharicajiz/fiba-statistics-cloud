@@ -88,6 +88,15 @@ try {
     }
 
     @($Processes) | ConvertTo-Json | Set-Content -Encoding UTF8 $PidFile
+    $LauncherPath = Join-Path $Root "FIBA Statistics Cloud.bat"
+    $DesktopPath = [Environment]::GetFolderPath("Desktop")
+    $ShortcutPath = Join-Path $DesktopPath "FIBA Statistics Cloud.lnk"
+    $WshShell = New-Object -ComObject WScript.Shell
+    $Shortcut = $WshShell.CreateShortcut($ShortcutPath)
+    $Shortcut.TargetPath = $LauncherPath
+    $Shortcut.WorkingDirectory = $Root
+    $Shortcut.Description = "Start FIBA Statistics Cloud dashboard"
+    $Shortcut.Save()
     Start-Process "http://127.0.0.1:3000"
     Write-Host "FIBA Statistics Cloud is ready." -ForegroundColor Green
     Write-Host "Dashboard: http://127.0.0.1:3000"
