@@ -125,3 +125,131 @@ def game_events_export(match_id: str, db: Session = Depends(get_db)):
     return {"matchId": match_id, "events": [{"actionNumber": e.action_number, "period": e.period,
         "clock": e.clock, "actionType": e.action_type, "subType": e.subtype,
         "side": e.side, "score1": e.score1, "score2": e.score2, "raw": e.raw} for e in events]}
+
+
+def _latest_live_payload(db: Session, match_id: str, feed_type: str):
+    row = db.scalar(select(models.LiveFeedSnapshot).where(
+        models.LiveFeedSnapshot.match_fiba_id == match_id,
+        models.LiveFeedSnapshot.feed_type == feed_type,
+    ))
+    return row.payload if row else None
+
+
+def _pct(made, attempted):
+    return round((float(made or 0) / float(attempted) * 100), 1) if attempted else 0.0
+
+
+def _live_statistics_payload(db: Session, match_id: str):
+    match = db.scalar(select(models.Match).where(models.Match.fiba_id == match_id))
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+
+    teams_by_id = {t.fiba_id: t for t in db.scalars(select(models.Team)).all()}
+    home_team = teams_by_id.get(match.home_team_fiba_id)
+    away_team = teams_by_id.get(match.away_team_fiba_id)
+    status = _latest_live_payload(db, match_id, "status") or {}
+    boxscore = _latest_live_payload(db, match_id, "boxscore") or {}
+    actions = _latest_live_payload(db, match_id, "playbyplay") or {}
+    summary = _latest_live_payload(db, match_id, "summary") or {}
+    comp_stats = _latest_live_payload(db, match_id, "competitionStatistics") or {}
+
+    status_scores = {str(x.get("teamNumber")): x for x in status.get("scores", []) if isinstance(x, dict)}
+    team_payloads = {str(x.get("teamNumber")): x for x in boxscore.get("teams", []) if isinstance(x, dict)}
+    roster_rows = db.scalars(select(models.MatchRoster).where(
+        models.MatchRoster.match_fiba_id == match_id
+    )).all()
+    players = {p.fiba_id: p for p in db.scalars(select(models.Player)).all()}
+    roster_lookup = {(str(r.team_fiba_id), str(r.pno)): r for r in roster_rows}
+
+    player_stats = []
+    team_stats = []
+    for team_number, team_id, team_obj in (
+        (1, match.home_team_fiba_id, home_team),
+        (2, match.away_team_fiba_id, away_team),
+    ):
+        team_feed = team_payloads.get(str(team_number), {})
+        total = team_feed.get("total") or {}
+        team_total = total.get("team") or {}
+        score_state = status_scores.get(str(team_number), {})
+        team_players = []
+        for stat in total.get("players") or []:
+            roster = roster_lookup.get((str(team_id), str(stat.get("pno"))))
+            person = players.get(roster.player_fiba_id) if roster else None
+            name = " ".join(x for x in [person.first_name, person.family_name] if x) if person else None
+            row = {
+                "teamNumber": team_number, "teamId": team_id,
+                "team": team_obj.name if team_obj else None,
+                "playerId": roster.player_fiba_id if roster else None,
+                "player": name, "shirtNumber": roster.shirt_number if roster else None,
+                "pno": stat.get("pno"),
+                "points": stat.get("sPoints", 0),
+                "twoPointers": {"made": stat.get("sTwoPointersMade", 0), "attempted": stat.get("sTwoPointersAttempted", 0), "percentage": _pct(stat.get("sTwoPointersMade"), stat.get("sTwoPointersAttempted"))},
+                "threePointers": {"made": stat.get("sThreePointersMade", 0), "attempted": stat.get("sThreePointersAttempted", 0), "percentage": _pct(stat.get("sThreePointersMade"), stat.get("sThreePointersAttempted"))},
+                "freeThrows": {"made": stat.get("sFreeThrowsMade", 0), "attempted": stat.get("sFreeThrowsAttempted", 0), "percentage": _pct(stat.get("sFreeThrowsMade"), stat.get("sFreeThrowsAttempted"))},
+                "fieldGoals": {"made": stat.get("sFieldGoalsMade", 0), "attempted": stat.get("sFieldGoalsAttempted", 0), "percentage": _pct(stat.get("sFieldGoalsMade"), stat.get("sFieldGoalsAttempted"))},
+                "rebounds": stat.get("sReboundsTotal", 0),
+                "offensiveRebounds": stat.get("sReboundsOffensive", 0),
+                "defensiveRebounds": stat.get("sReboundsDefensive", 0),
+                "assists": stat.get("sAssists", 0), "steals": stat.get("sSteals", 0),
+                "blocks": stat.get("sBlocks", 0), "turnovers": stat.get("sTurnovers", 0),
+                "personalFouls": stat.get("sFoulsPersonal", 0),
+                "minutes": stat.get("sMinutes", 0), "efficiency": stat.get("sEfficiency", 0),
+                "plusMinus": stat.get("sPlusMinusPoints", 0),
+                "raw": stat,
+            }
+            team_players.append(row)
+            player_stats.append(row)
+        team_stats.append({
+            "teamNumber": team_number, "teamId": team_id,
+            "team": team_obj.name if team_obj else None,
+            "score": score_state.get("score", match.home_score if team_number == 1 else match.away_score),
+            "teamFouls": score_state.get("teamFouls", score_state.get("fouls")),
+            "timeoutsRemaining": score_state.get("timeoutsRemaining"),
+            "fieldGoals": {"made": team_total.get("sFieldGoalsMade", 0), "attempted": team_total.get("sFieldGoalsAttempted", 0), "percentage": _pct(team_total.get("sFieldGoalsMade"), team_total.get("sFieldGoalsAttempted"))},
+            "twoPointers": {"made": team_total.get("sTwoPointersMade", 0), "attempted": team_total.get("sTwoPointersAttempted", 0), "percentage": _pct(team_total.get("sTwoPointersMade"), team_total.get("sTwoPointersAttempted"))},
+            "threePointers": {"made": team_total.get("sThreePointersMade", 0), "attempted": team_total.get("sThreePointersAttempted", 0), "percentage": _pct(team_total.get("sThreePointersMade"), team_total.get("sThreePointersAttempted"))},
+            "freeThrows": {"made": team_total.get("sFreeThrowsMade", 0), "attempted": team_total.get("sFreeThrowsAttempted", 0), "percentage": _pct(team_total.get("sFreeThrowsMade"), team_total.get("sFreeThrowsAttempted"))},
+            "rebounds": team_total.get("sReboundsTotal", team_total.get("sReboundsPersonal", 0)),
+            "assists": team_total.get("sAssists", 0), "steals": team_total.get("sSteals", 0),
+            "blocks": team_total.get("sBlocks", 0), "turnovers": team_total.get("sTurnovers", 0),
+            "raw": team_total,
+            "players": team_players,
+        })
+
+    player_stats.sort(key=lambda x: (x["points"] or 0), reverse=True)
+    return {
+        "matchId": match_id, "matchNumber": match.match_number,
+        "status": status.get("status", match.match_status),
+        "period": (status.get("period") or {}).get("current", match.period),
+        "periodType": (status.get("period") or {}).get("periodType"),
+        "clock": status.get("clock", match.clock),
+        "clockRunning": status.get("clockRunning"),
+        "possession": status.get("possession"),
+        "possessionArrow": status.get("possessionArrow"),
+        "home": team_stats[0], "away": team_stats[1],
+        "playerStats": player_stats,
+        "topScorers": player_stats[:10],
+        "playByPlay": (actions.get("actions") or [])[-100:],
+        "summary": summary, "competitionStatistics": comp_stats,
+        "source": "FIBA TV Client feed",
+    }
+
+
+@app.get("/api/v1/matches/{match_id}/live.json")
+def live_match_output(match_id: str, db: Session = Depends(get_db)):
+    data = _live_statistics_payload(db, match_id)
+    return {k: data[k] for k in (
+        "matchId", "matchNumber", "status", "period", "periodType", "clock",
+        "clockRunning", "possession", "possessionArrow", "home", "away"
+    )}
+
+
+@app.get("/api/v1/matches/{match_id}/statistics.json")
+def live_statistics_output(match_id: str, db: Session = Depends(get_db)):
+    data = _live_statistics_payload(db, match_id)
+    return {k: data[k] for k in ("matchId", "playerStats", "topScorers", "home", "away")}
+
+
+@app.get("/api/v1/matches/{match_id}/outputs.json")
+def live_outputs_bundle(match_id: str, db: Session = Depends(get_db)):
+    return _live_statistics_payload(db, match_id)
