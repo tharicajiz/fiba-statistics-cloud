@@ -10,7 +10,9 @@ $VenvPython = Join-Path $Root ".venv\Scripts\python.exe"
 $Requirements = Join-Path $BackendDir "requirements.txt"
 $WebModules = Join-Path $WebDir "node_modules"
 $BackendLog = Join-Path $LogDir "backend.log"
+$BackendErrorLog = Join-Path $LogDir "backend-error.log"
 $FrontendLog = Join-Path $LogDir "frontend.log"
+$FrontendErrorLog = Join-Path $LogDir "frontend-error.log"
 $PidFile = Join-Path $StateDir "processes.json"
 
 function Test-HttpReady([string]$Url, [int]$Seconds = 45) {
@@ -66,7 +68,7 @@ try {
         $BackendCommand = "Set-Location -LiteralPath '$BackendDir'; & '$VenvPython' -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
         $P = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList @(
             "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", $BackendCommand
-        ) -RedirectStandardOutput $BackendLog -RedirectStandardError $BackendLog
+        ) -RedirectStandardOutput $BackendLog -RedirectStandardError $BackendErrorLog
         $Processes += @{ Name = "backend"; Pid = $P.Id }
     }
 
@@ -74,7 +76,7 @@ try {
         $FrontendCommand = "Set-Location -LiteralPath '$WebDir'; & npm.cmd run dev -- --hostname 127.0.0.1"
         $P = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList @(
             "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", $FrontendCommand
-        ) -RedirectStandardOutput $FrontendLog -RedirectStandardError $FrontendLog
+        ) -RedirectStandardOutput $FrontendLog -RedirectStandardError $FrontendErrorLog
         $Processes += @{ Name = "frontend"; Pid = $P.Id }
     }
 
@@ -85,7 +87,7 @@ try {
         throw "Dashboard did not become ready. Check $FrontendLog"
     }
 
-    $Processes | ConvertTo-Json | Set-Content -Encoding UTF8 $PidFile
+    @($Processes) | ConvertTo-Json | Set-Content -Encoding UTF8 $PidFile
     Start-Process "http://127.0.0.1:3000"
     Write-Host "FIBA Statistics Cloud is ready." -ForegroundColor Green
     Write-Host "Dashboard: http://127.0.0.1:3000"
