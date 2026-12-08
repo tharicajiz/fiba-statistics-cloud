@@ -2,7 +2,7 @@ import hashlib, json
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from .models import (Tournament, Team, Player, Match, MatchRoster, MatchOfficial,
-                     PlayerMatchStat, MatchEvent, RawFeedMessage, StandingsSnapshot)
+                     PlayerMatchStat, MatchEvent, RawFeedMessage, StandingsSnapshot, LiveFeedSnapshot)
 
 def _id(value):
     return str(value) if value not in (None, "", 0, "0") else None
@@ -46,6 +46,17 @@ def process_message(db: Session, message: dict, context_match_id: str | None):
         return {"duplicate": True, "feedType": feed_type, "matchId": match_id}
     db.add(RawFeedMessage(message_hash=digest, match_fiba_id=match_id, feed_type=feed_type, payload=message))
     db.flush()
+    # Keep the latest complete message per feed type for low-latency live outputs.
+    if match_id:
+        snapshot = db.scalar(select(LiveFeedSnapshot).where(
+            LiveFeedSnapshot.match_fiba_id == match_id,
+            LiveFeedSnapshot.feed_type == feed_type,
+        ))
+        if snapshot is None:
+            db.add(LiveFeedSnapshot(match_fiba_id=match_id, feed_type=feed_type, payload=message))
+        else:
+            snapshot.payload = message
+        db.flush()
 
     if feed_type == "matchInformation":
         comp, venue, league, match = (message.get(k) or {} for k in ("competition", "venue", "league", "match"))
