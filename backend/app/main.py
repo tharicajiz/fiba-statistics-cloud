@@ -300,6 +300,7 @@ def write_titler_json_outputs(db: Session, match_id: str) -> dict:
             "three_points": shooting(home, "threePointers"),
             "free_throws": shooting(home, "freeThrows"),
             "fast_break_points": home.get("fastBreakPoints"),
+            "points_from_turnovers": home.get("pointsFromTurnovers"),
         },
         "away": {
             "team_name": away.get("team"),
@@ -310,6 +311,7 @@ def write_titler_json_outputs(db: Session, match_id: str) -> dict:
             "three_points": shooting(away, "threePointers"),
             "free_throws": shooting(away, "freeThrows"),
             "fast_break_points": away.get("fastBreakPoints"),
+            "points_from_turnovers": away.get("pointsFromTurnovers"),
         },
         "last_updated_utc": now,
     }
