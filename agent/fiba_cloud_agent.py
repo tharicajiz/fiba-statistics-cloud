@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""FIBA TV TCP receiver -> authenticated cloud ingestion agent.
+"""FIBA TV TCP receiver -> IP-independent JSON ingestion agent.
 
-Protocol subscription and JSON stream framing are retained from the supplied
-output-only receiver. Cloud DB is the system of record. A local JSONL spool is
-only a temporary retry queue and is drained after successful delivery.
+The configured host is only the TCP connection destination. Match identity and
+database storage are derived from match IDs inside the received FIBA JSON feeds,
+never from the TV Client IP. Cloud DB is the system of record. A local JSONL
+spool is only a temporary retry queue and is drained after successful delivery.
 """
 import hashlib
 import json
@@ -15,7 +16,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-SERVER_IP = os.getenv("FIBA_TV_HOST", "172.16.15.219")
+SERVER_IP = os.getenv("FIBA_TV_HOST", "172.16.15.201")
 SERVER_PORT = int(os.getenv("FIBA_TV_PORT", "7677"))
 API_URL = os.getenv("FIBA_CLOUD_API_URL", "")
 API_KEY = os.getenv("FIBA_AGENT_API_KEY", "")
@@ -37,15 +38,14 @@ SUBSCRIPTION = {"type": "parameters", "types": "st, se, ac, mi, te, of, su, box,
 def validate_config():
     if not API_URL.startswith("https://") and not API_URL.startswith("http://localhost") and not API_URL.startswith("http://127.0.0.1"):
         raise SystemExit("Set FIBA_CLOUD_API_URL to an HTTPS endpoint (HTTP is allowed only for localhost development).")
-    if not API_KEY:
-        raise SystemExit("FIBA_AGENT_API_KEY is required; do not run with an empty API key.")
 
 
 def post_payload(envelope):
     body = json.dumps(envelope, ensure_ascii=False).encode("utf-8")
-    request = urllib.request.Request(API_URL, data=body, headers={
-        "Content-Type": "application/json", "X-Agent-API-Key": API_KEY,
-    }, method="POST")
+    headers = {"Content-Type": "application/json"}
+    if API_KEY:
+        headers["X-Agent-API-Key"] = API_KEY
+    request = urllib.request.Request(API_URL, data=body, headers=headers, method="POST")
     with urllib.request.urlopen(request, timeout=15) as response:
         return json.loads(response.read().decode("utf-8"))
 
@@ -115,7 +115,7 @@ def process_buffer(buffer, current_match_id):
             print(f"[FEED] {obj.get('type')} -> cloud (match={current_match_id or 'context pending'})")
         except Exception as exc:
             print(f"[CLOUD] delivery queued; {type(exc).__name__}: {exc}")
-    
+
 
 def run():
     validate_config()
@@ -125,6 +125,7 @@ def run():
     print(f"FIBA TV Feed: {SERVER_IP}:{SERVER_PORT}")
     print(f"Cloud API: {API_URL}")
     print(f"Agent ID: {AGENT_ID}")
+    print("Match/database identity: JSON matchId (TV Client IP is not used)")
     current_match_id = None
     while True:
         sock = None
@@ -150,8 +151,11 @@ def run():
             time.sleep(RECONNECT_SECONDS)
         finally:
             if sock:
-                try: sock.close()
-                except OSError: pass
+                try:
+                    sock.close()
+                except OSError:
+                    pass
+
 
 if __name__ == "__main__":
     run()
