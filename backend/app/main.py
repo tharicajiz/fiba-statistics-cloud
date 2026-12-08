@@ -192,6 +192,7 @@ def _live_statistics_payload(db: Session, match_id: str):
                 "team": team_obj.name if team_obj else None,
                 "playerId": roster.player_fiba_id if roster else None,
                 "player": name, "shirtNumber": roster.shirt_number if roster else None,
+                "starter": bool(roster.starter) if roster else False,
                 "pno": stat.get("pno"),
                 "points": stat.get("sPoints", 0),
                 "twoPointers": {"made": stat.get("sTwoPointersMade", 0), "attempted": stat.get("sTwoPointersAttempted", 0), "percentage": _pct(stat.get("sTwoPointersMade"), stat.get("sTwoPointersAttempted"))},
