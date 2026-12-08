@@ -253,3 +253,48 @@ def live_statistics_output(match_id: str, db: Session = Depends(get_db)):
 @app.get("/api/v1/matches/{match_id}/outputs.json")
 def live_outputs_bundle(match_id: str, db: Session = Depends(get_db)):
     return _live_statistics_payload(db, match_id)
+
+
+@app.get("/api/v1/raw-feeds")
+def raw_feeds(
+    match_id: str | None = None,
+    feed_type: str | None = None,
+    limit: int = 100,
+    offset: int = 0,
+    db: Session = Depends(get_db),
+):
+    """Browse persisted original FIBA feed messages, newest first."""
+    limit = max(1, min(limit, 500))
+    offset = max(0, offset)
+    query = select(models.RawFeedMessage)
+    count_query = select(func.count()).select_from(models.RawFeedMessage)
+    if match_id:
+        query = query.where(models.RawFeedMessage.match_fiba_id == match_id)
+        count_query = count_query.where(models.RawFeedMessage.match_fiba_id == match_id)
+    if feed_type:
+        query = query.where(models.RawFeedMessage.feed_type == feed_type)
+        count_query = count_query.where(models.RawFeedMessage.feed_type == feed_type)
+    rows = db.scalars(query.order_by(models.RawFeedMessage.received_at.desc(), models.RawFeedMessage.id.desc()).offset(offset).limit(limit)).all()
+    return {
+        "total": db.scalar(count_query) or 0,
+        "limit": limit,
+        "offset": offset,
+        "items": [{
+            "id": row.id,
+            "matchId": row.match_fiba_id,
+            "feedType": row.feed_type,
+            "receivedAt": row.received_at.isoformat() if row.received_at else None,
+            "messageHash": row.message_hash,
+            "payload": row.payload,
+        } for row in rows],
+    }
+
+
+@app.get("/api/v1/raw-feeds/types")
+def raw_feed_types(db: Session = Depends(get_db)):
+    rows = db.execute(
+        select(models.RawFeedMessage.feed_type, func.count(models.RawFeedMessage.id))
+        .group_by(models.RawFeedMessage.feed_type)
+        .order_by(models.RawFeedMessage.feed_type.asc())
+    ).all()
+    return [{"feedType": feed_type, "count": count} for feed_type, count in rows]
