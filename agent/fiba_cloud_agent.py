@@ -92,6 +92,37 @@ def forward_message(message, current_match_id):
     drain_spool()
 
 
+def _explicit_match_id(message):
+    """Read a match ID only from an explicit matchId field, never from a schedule row."""
+    if not isinstance(message, dict):
+        return None
+    direct = message.get("matchId")
+    if direct not in (None, "", 0, "0"):
+        return str(direct)
+    match = message.get("match")
+    if isinstance(match, dict) and match.get("matchId") not in (None, "", 0, "0"):
+        return str(match["matchId"])
+    for key in ("context", "currentMatch", "matchInformation"):
+        nested = message.get(key)
+        found = _explicit_match_id(nested) if isinstance(nested, dict) else None
+        if found:
+            return found
+    return None
+
+
+def _live_match_id_from_schedule(message):
+    """Use schedule context only when exactly one match is explicitly live."""
+    live_states = {"LIVE", "INPROGRESS", "IN_PROGRESS", "STARTED"}
+    live = [
+        str(item["matchId"])
+        for item in message.get("matches", [])
+        if isinstance(item, dict)
+        and item.get("matchId") not in (None, "", 0, "0")
+        and str(item.get("matchStatus", "")).replace("-", "_").replace(" ", "_").upper() in live_states
+    ]
+    return live[0] if len(live) == 1 else None
+
+
 def process_buffer(buffer, current_match_id):
     decoder = json.JSONDecoder()
     while True:
@@ -105,11 +136,18 @@ def process_buffer(buffer, current_match_id):
         buffer = buffer[end:]
         if not isinstance(obj, dict):
             continue
-        if str(obj.get("type", "")).lower() == "matchinformation":
-            current_match_id = str(((obj.get("match") or {}).get("matchId") or "")) or current_match_id
-        if str(obj.get("type", "")).lower() == "ping":
+        feed_type = str(obj.get("type", "")).lower()
+        if feed_type == "ping":
             print("[PING] received")
             continue
+
+        explicit_id = _explicit_match_id(obj)
+        if explicit_id:
+            current_match_id = explicit_id
+        elif feed_type == "schedule":
+            # Never select an arbitrary scheduled match. Only adopt one unambiguous live row.
+            current_match_id = _live_match_id_from_schedule(obj)
+
         try:
             forward_message(obj, current_match_id)
             print(f"[FEED] {obj.get('type')} -> cloud (match={current_match_id or 'context pending'})")
@@ -130,6 +168,9 @@ def run():
         sock = None
         try:
             drain_spool()
+            # A reconnect starts without assumed match context. The feed must identify
+            # the active match again via matchInformation or an unambiguous live schedule.
+            current_match_id = None
             sock = socket.create_connection((SERVER_IP, SERVER_PORT), timeout=10)
             sock.settimeout(None)
             print("[CONNECTED] FIBA TV Feed")
