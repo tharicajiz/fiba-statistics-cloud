@@ -56,7 +56,7 @@ def dashboard(db: Session = Depends(get_db)):
         "players": db.scalar(select(func.count()).select_from(models.Player)) or 0,
         "officials": db.scalar(select(func.count()).select_from(models.MatchOfficial)) or 0,
         "rawMessages": db.scalar(select(func.count()).select_from(models.RawFeedMessage)) or 0,
-        "activeMatches": db.scalar(select(func.count()).select_from(models.Match).where(models.Match.match_status.in_(["LIVE", "IN_PROGRESS"]))) or 0,
+        "activeMatches": db.scalar(select(func.count()).select_from(models.Match).where(models.Match.match_status.in_(["LIVE", "IN_PROGRESS", "INPROGRESS", "STARTED"]))) or 0,
     }
 
 @app.get("/api/v1/matches")
