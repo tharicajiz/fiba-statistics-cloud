@@ -77,7 +77,7 @@ export default function Home() {
     <section className="stats-grid">{([ ["Tournaments",counts?.tournaments], ["Matches",counts?.matches], ["Teams",counts?.teams], ["Players",counts?.players], ["Officials",counts?.officials], ["Raw feed messages",counts?.rawMessages] ] as [string,number|undefined][]).map(([label,value])=><article className="stat" key={label}><div>{label}</div><strong>{value ?? "—"}</strong><small>Database records</small></article>)}</section>
     <section className="section-head"><div><div className="eyebrow">FIBA FEED INGESTION</div><h3>Automatically detected matches</h3></div><span className="live-pill">● CLOUD DATA</span></section>
     <section className="match-list">{matches.length ? matches.map(m=><article className="match" key={m.matchId}><div className="match-meta"><span>MATCH {m.matchNumber || m.matchId}</span><span>{m.status || "FEED RECEIVED"}</span></div><div className="scoreline"><div><b>{m.homeTeam || "Home team pending"}</b><strong>{m.homeScore ?? "–"}</strong></div><label>VS</label><div><b>{m.awayTeam || "Away team pending"}</b><strong>{m.awayScore ?? "–"}</strong></div></div><footer><span>{m.matchName || "FIBA Match"}</span><span>{m.venue || "Venue from feed pending"}</span><span>{m.period ? `Q${m.period}` : ""} {m.clock || ""}</span></footer></article>) : <div className="empty"><div className="empty-icon">⌁</div><h4>Waiting for FIBA feed</h4><p>When the venue agent connects, matches, teams, players and officials will appear here automatically.</p></div>}</section>
-    <section className="section-head live-stats-heading"><div><div className="eyebrow">LIVE PLAYER PERFORMANCE</div><h3>Live Match Statistics</h3><p className="section-sub">Top scorer for each team, recalculated from the latest FIBA boxscore feed.</p></div><span className="live-pill">● LIVE · 3s SYNC</span></section>
+    <section className="section-head live-stats-heading"><div><div className="eyebrow">LIVE PLAYER PERFORMANCE</div><h3>Live Match Top Scorers</h3><p className="section-sub">Team leaders with points and shooting accuracy, updated from the latest FIBA boxscore.</p></div><span className="live-pill">● LIVE · 3s SYNC</span></section>
     <section className="live-stats-panel">
       <div className="live-stats-toolbar">
         <label>SELECT MATCH<select value={liveMatchId} onChange={e=>setLiveMatchId(e.target.value)}><option value="">Choose a match</option>{matches.map(m=><option key={m.matchId} value={m.matchId}>{"Match "+(m.matchNumber||m.matchId)+" · "+(m.homeTeam||"Home")+" vs "+(m.awayTeam||"Away")}</option>)}</select></label>
@@ -88,8 +88,16 @@ export default function Home() {
         {[{number:1,label:"HOME TEAM",team:liveStats?.home},{number:2,label:"AWAY TEAM",team:liveStats?.away}].map(side=>{
           const leaders=getTeamTop(side.number);
           return <article className="top-scorer-card" key={side.number}>
-            <div className="top-scorer-label">{side.label} · TOP SCORER</div><h4>{side.team?.team||"Team data pending"}</h4>
-            {leaders.length ? leaders.map((p:any)=><div className="top-player" key={p.playerId||p.pno}><div><b>{p.player||("Player "+(p.pno??""))}</b><small>{p.shirtNumber?"#"+p.shirtNumber:p.pno?"Player no. "+p.pno:"Player"}</small></div><strong>{p.points}<small> PTS</small></strong></div>) : <div className="top-player-empty">Waiting for player boxscore data…</div>}
+            <div className="top-scorer-label">{side.label} · TOP SCORER</div>
+            <h4>{side.team?.team||"Team data pending"}</h4>
+            {leaders.length ? leaders.map((p:any)=><div className="scorer-profile" key={p.playerId||p.pno}>
+              <div className="scorer-name-row"><b>{p.player||("Player "+(p.pno??""))}</b><strong className="scorer-jersey">#{p.shirtNumber||"—"}</strong></div>
+              <div className="scorer-metrics">
+                <div className="scorer-metric"><span>POINTS</span><b>{p.points??0}</b></div>
+                <div className="scorer-metric"><span>2 POINTS</span><b>{p.twoPointers?.made??0}/{p.twoPointers?.attempted??0} <small>({Number(p.twoPointers?.percentage??0).toFixed(1).replace(/\.0$/,"")}%)</small></b></div>
+                <div className="scorer-metric"><span>3 POINTS</span><b>{p.threePointers?.made??0}/{p.threePointers?.attempted??0} <small>({Number(p.threePointers?.percentage??0).toFixed(1).replace(/\.0$/,"")}%)</small></b></div>
+              </div>
+            </div>) : <div className="top-player-empty">Waiting for player boxscore data…</div>}
             <div className="team-score-footer">TEAM SCORE <b>{side.team?.score??"—"}</b></div>
           </article>;
         })}
