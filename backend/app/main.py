@@ -28,7 +28,12 @@ def health():
 
 @app.post("/api/v1/ingest")
 def ingest(body: IngestBody, x_agent_api_key: str | None = Header(default=None), db: Session = Depends(get_db)):
-    if not AGENT_API_KEY or not x_agent_api_key or not secrets.compare_digest(x_agent_api_key, AGENT_API_KEY):
+    # Authentication is optional for trusted local venue deployments.
+    # If AGENT_API_KEY is configured, require an exact matching header.
+    if AGENT_API_KEY and (
+        not x_agent_api_key
+        or not secrets.compare_digest(x_agent_api_key, AGENT_API_KEY)
+    ):
         raise HTTPException(status_code=401, detail="Invalid agent credentials")
     try:
         result = process_message(db, body.message, body.matchId)
