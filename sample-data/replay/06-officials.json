@@ -1,0 +1,59 @@
+{
+  "commissioner": {
+    "personId": 0,
+    "familyName": "",
+    "firstName": "",
+    "TVName": "",
+    "nickName": "",
+    "externalId": "",
+    "nationalityCode": "",
+    "nationalityCodeIOC": "",
+    "nationality": ""
+  },
+  "technicalDelegate": {
+    "personId": 0,
+    "familyName": "TRIANTI",
+    "firstName": "Trianti",
+    "TVName": null,
+    "nickName": null,
+    "externalId": null,
+    "nationalityCode": "ID",
+    "nationalityCodeIOC": "INA",
+    "nationality": "Indonesia"
+  },
+  "referee1": {
+    "personId": 1898983,
+    "familyName": "HUANG",
+    "firstName": "Yun Hsuan",
+    "TVName": "",
+    "nickName": "",
+    "externalId": "O_266134",
+    "nationalityCode": "TW",
+    "nationalityCodeIOC": "TPE",
+    "nationality": "Chinese Taipei"
+  },
+  "referee2": {
+    "personId": 2009067,
+    "familyName": "SOLIMAN",
+    "firstName": "Alaa",
+    "TVName": "",
+    "nickName": "",
+    "externalId": "O_298138",
+    "nationalityCode": "QA",
+    "nationalityCodeIOC": "QAT",
+    "nationality": "Qatar"
+  },
+  "referee3": {
+    "personId": 2884049,
+    "familyName": "ALSHATTI",
+    "firstName": "Moneerah",
+    "TVName": "",
+    "nickName": "",
+    "externalId": "O_334130",
+    "nationalityCode": "KW",
+    "nationalityCodeIOC": "KUW",
+    "nationality": "Kuwait"
+  },
+  "statisticians": [],
+  "type": "officials"
+}

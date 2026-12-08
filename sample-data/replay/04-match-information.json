@@ -1,0 +1,97 @@
+{
+  "competition": {
+    "competitionName": "FIBA Women's Asia Cup 2027 Division B SABA Qualifiers",
+    "competitionAbbrev": "FIBA Women's Asia Cup 2027 Division B SABA Qualifiers",
+    "competitionNameInternational": "",
+    "competitionAbbrevInternational": "",
+    "standard": "",
+    "competitionId": 50481,
+    "externalId": "209170",
+    "twitter": "",
+    "gender": "FEMALE",
+    "year": 2026,
+    "ageGroup": "SENIOR",
+    "logo": null
+  },
+  "venue": {
+    "venueName": "Nehru Indoor Stadium",
+    "venueCode": "",
+    "venueNickname": "",
+    "venueId": "36195",
+    "venueNameInternational": "",
+    "venueCodeInternational": "",
+    "venueNicknameInternational": "",
+    "externalId": "60743",
+    "countryCode": "IN",
+    "countryCodeIOC": "IND",
+    "country": "INDIA",
+    "suburb": "Chennai",
+    "latitude": 0.0,
+    "longitude": 0.0,
+    "surfaceName": "",
+    "seatingCapacity": 0,
+    "timezone": "Asia/Kolkata"
+  },
+  "league": {
+    "leagueName": "FIBA Asia ",
+    "leagueAbbrev": "FASIA",
+    "leagueNameInternational": "",
+    "leagueAbbrevInternational": "",
+    "leagueId": 163,
+    "externalId": "",
+    "countryCode": "LB",
+    "countryCodeIOC": "LBN",
+    "country": "LEBANON",
+    "geographicRegion": "INTERNATIONAL",
+    "logo": {
+      "T1": {
+        "url": "https://img.wh.sportingpulseinternational.com/a34d0296edeb00a3813ab5bf7e886e01T1.png",
+        "width": 75,
+        "height": 75,
+        "size": "T1",
+        "bytes": 3967
+      },
+      "S1": {
+        "url": "https://img.wh.sportingpulseinternational.com/a34d0296edeb00a3813ab5bf7e886e01S1.png",
+        "width": 200,
+        "height": 200,
+        "size": "S1",
+        "bytes": 17148
+      },
+      "M1": {
+        "url": "https://img.wh.sportingpulseinternational.com/a34d0296edeb00a3813ab5bf7e886e01M1.png",
+        "width": 400,
+        "height": 400,
+        "size": "M1",
+        "bytes": 49075
+      },
+      "L1": {
+        "url": "https://img.wh.sportingpulseinternational.com/a34d0296edeb00a3813ab5bf7e886e01L1.png",
+        "width": 600,
+        "height": 600,
+        "size": "L1",
+        "bytes": 94848
+      }
+    }
+  },
+  "match": {
+    "matchTime": "2026-12-06 09:00:00",
+    "matchTimeZone": "-08:00:00",
+    "matchName": "A-1",
+    "matchNumber": 137334,
+    "phaseName": "",
+    "poolNumber": 1031515,
+    "roundDescription": "",
+    "roundNumber": "31515",
+    "matchType": "REGULAR",
+    "twitterHashtag": "",
+    "matchId": 2952920,
+    "externalId": "31515-A-1"
+  },
+  "pool": {
+    "poolName": "",
+    "poolNumber": 0,
+    "externalId": ""
+  },
+  "type": "matchInformation"
+}

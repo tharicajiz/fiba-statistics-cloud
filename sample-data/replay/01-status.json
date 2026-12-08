@@ -1,0 +1,29 @@
+{
+  "status": "COMPLETE",
+  "period": {
+    "current": 4,
+    "periodType": "REGULAR"
+  },
+  "periodStatus": "CONFIRMED",
+  "clock": "00:00:00",
+  "clockRunning": 0,
+  "possession": 0,
+  "possessionArrow": 1,
+  "scores": [
+    {
+      "teamNumber": 1,
+      "score": 112,
+      "timeoutsRemaining": 3,
+      "fouls": 3,
+      "teamFouls": 3
+    },
+    {
+      "teamNumber": 2,
+      "score": 38,
+      "timeoutsRemaining": 1,
+      "fouls": 4,
+      "teamFouls": 4
+    }
+  ],
+  "type": "status"
+}

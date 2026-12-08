@@ -1,0 +1,103 @@
+{
+  "matches": [
+    {
+      "matchId": 2952920,
+      "matchNumber": 137334,
+      "matchTime": "12/6/2026 2:30:00 PM",
+      "matchTimeUTC": "12/6/2026 9:00:00 AM",
+      "matchType": "REGULAR",
+      "matchStatus": "SCHEDULED",
+      "matchName": "A-1",
+      "poolNumber": 1031515,
+      "phaseName": "",
+      "roundNumber": "31515",
+      "roundDescription": "",
+      "venueId": 0,
+      "venueName": "",
+      "competitors": [
+        {
+          "teamId": 35550,
+          "scoreString": "",
+          "scoreSecondaryString": "",
+          "isHomeCompetitor": 1,
+          "completionStatus": "",
+          "resultPlacing": 0,
+          "isDrawn": 0,
+          "teamName": "India",
+          "teamNameInternational": "",
+          "teamCode": "IND",
+          "teamCodeInternational": "",
+          "teamNickname": "",
+          "teamNicknameInternational": "",
+          "externalId": "77"
+        },
+        {
+          "teamId": 85692,
+          "scoreString": "",
+          "scoreSecondaryString": "",
+          "isHomeCompetitor": 0,
+          "completionStatus": "",
+          "resultPlacing": 0,
+          "isDrawn": 0,
+          "teamName": "Nepal",
+          "teamNameInternational": "",
+          "teamCode": "NEP",
+          "teamCodeInternational": "",
+          "teamNickname": "",
+          "teamNicknameInternational": "",
+          "externalId": "2781"
+        }
+      ]
+    },
+    {
+      "matchId": 2952921,
+      "matchNumber": 137335,
+      "matchTime": "12/6/2026 12:00:00 PM",
+      "matchTimeUTC": "12/6/2026 6:30:00 AM",
+      "matchType": "REGULAR",
+      "matchStatus": "COMPLETE",
+      "matchName": "A-2",
+      "poolNumber": 1031515,
+      "phaseName": "",
+      "roundNumber": "31515",
+      "roundDescription": "",
+      "venueId": 0,
+      "venueName": "",
+      "competitors": [
+        {
+          "teamId": 68366,
+          "scoreString": "58",
+          "scoreSecondaryString": "",
+          "isHomeCompetitor": 0,
+          "completionStatus": "COMPLETE",
+          "resultPlacing": 1,
+          "isDrawn": 0,
+          "teamName": "Sri Lanka",
+          "teamNameInternational": "",
+          "teamCode": "SRI",
+          "teamCodeInternational": "",
+          "teamNickname": "",
+          "teamNicknameInternational": "",
+          "externalId": "139"
+        },
+        {
+          "teamId": 85691,
+          "scoreString": "47",
+          "scoreSecondaryString": "",
+          "isHomeCompetitor": 1,
+          "completionStatus": "COMPLETE",
+          "resultPlacing": 0,
+          "isDrawn": 0,
+          "teamName": "Maldives",
+          "teamNameInternational": "",
+          "teamCode": "MDV",
+          "teamCodeInternational": "",
+          "teamNickname": "",
+          "teamNicknameInternational": "",
+          "externalId": "1742"
+        }
+      ]
+    }
+  ],
+  "type": "schedule"
+}

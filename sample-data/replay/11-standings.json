@@ -1,0 +1,43 @@
+{
+  "standings": [
+    {
+      "teamName": "",
+      "teamNickname": "",
+      "teamCode": "",
+      "teamNameInternational": "",
+      "teamNicknameInternational": "",
+      "teamCodeInternational": "",
+      "competitorId": 35550,
+      "roundNumber": "",
+      "matchType": "",
+      "poolNumber": 0,
+      "phaseName": "",
+      "position": 0,
+      "played": 0,
+      "won": 0,
+      "lost": 0,
+      "drawn": 0,
+      "standingPoints": 0.0
+    },
+    {
+      "teamName": "",
+      "teamNickname": "",
+      "teamCode": "",
+      "teamNameInternational": "",
+      "teamNicknameInternational": "",
+      "teamCodeInternational": "",
+      "competitorId": 85692,
+      "roundNumber": "",
+      "matchType": "",
+      "poolNumber": 0,
+      "phaseName": "",
+      "position": 0,
+      "played": 0,
+      "won": 0,
+      "lost": 0,
+      "drawn": 0,
+      "standingPoints": 0.0
+    }
+  ],
+  "type": "standings"
+}
