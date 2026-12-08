@@ -42,3 +42,14 @@
 .team-score-footer{border-top:1px solid var(--line);padding-top:12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;font:10px "DM Mono";color:var(--muted)}
 .team-score-footer b{font-size:20px;color:var(--text)}
 @media(max-width:650px){.top-scorer-grid{grid-template-columns:1fr}.live-stats-toolbar label{min-width:100%}}
+
+.scorer-profile{border-top:1px solid var(--line);padding-top:14px;margin-top:12px}
+.scorer-name-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.scorer-name-row>b{font-size:15px;overflow-wrap:anywhere}
+.scorer-jersey{font:700 20px "DM Mono";color:var(--cyan);white-space:nowrap}
+.scorer-metrics{display:grid;grid-template-columns:.8fr 1.1fr 1.1fr;gap:8px}
+.scorer-metric{min-width:0;display:flex;flex-direction:column;gap:8px}
+.scorer-metric>span{font:600 10px "DM Mono";letter-spacing:.8px;color:var(--muted)}
+.scorer-metric>b{font-size:18px;white-space:nowrap}
+.scorer-metric>b small{font-size:11px;font-weight:600;color:var(--cyan)}
+@media(max-width:440px){.scorer-metrics{grid-template-columns:1fr 1fr 1fr;gap:5px}.scorer-metric>b{font-size:14px}.scorer-metric>b small{font-size:9px}}
