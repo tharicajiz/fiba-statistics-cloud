@@ -133,6 +133,17 @@ export default function Home() {
       </div>
       {!liveStats && <div className="game-stats-wait">Waiting for live team statistics…</div>}
     </section>
+    <section className="section-head starting-five-heading"><div><div className="eyebrow">LIVE TEAM LINEUPS</div><h3>Starting Five</h3><p className="section-sub">Confirmed starting players for both teams, sourced from the match roster.</p></div><span className="live-pill">● LIVE · 3s SYNC</span></section>
+    <section className="starting-five-grid">
+      {[{number:1,label:"HOME TEAM",team:liveStats?.home},{number:2,label:"AWAY TEAM",team:liveStats?.away}].map(side=>{
+        const starters=(liveStats?.playerStats||[]).filter((p:any)=>Number(p.teamNumber)===side.number && p.starter);
+        return <article className="starting-five-card" key={side.number}>
+          <div className="starting-five-team">{side.team?.team||side.label}</div>
+          {starters.length ? <ol className="starting-five-list">{starters.map((p:any,index:number)=><li key={p.playerId||p.pno||index}><span className="starting-five-number">#{p.shirtNumber??"—"}</span><b>{p.player||("Player "+(p.pno??""))}</b><span className="starting-five-position">{p.position||""}</span></li>)}</ol> : <div className="starting-five-empty">Starting lineup not supplied in the match roster yet.</div>}
+          <div className="starting-five-count">{starters.length} / 5 STARTERS</div>
+        </article>;
+      })}
+    </section>
     <section className="section-head raw-heading"><div><div className="eyebrow">DATABASE · ORIGINAL PAYLOADS</div><h3>Raw Feed Explorer</h3><p className="section-sub">Incoming FIBA TV Client messages stored in the database. Select a row to inspect its complete JSON.</p></div><span className="live-pill">{totalFiltered.toLocaleString()} RECORDS</span></section>
     <section className="feed-filters">
       <label>FEED TYPE<select value={filterType} onChange={e=>setFilterType(e.target.value)}><option value="">All feed types</option>{feedTypes.map(x=><option key={x.feedType} value={x.feedType}>{x.feedType} ({x.count})</option>)}</select></label>
