@@ -128,8 +128,7 @@ export default function Home() {
             <div className="game-stat-value away-value"><span>{pct(away)}</span><b>{away.made??0}/{away.attempted??0}</b></div>
           </div>;
         })}
-        <div className="game-stat-row summary-row"><div className="game-stat-value home-value"><b>{liveStats?.home?.score??"—"}</b></div><div className="game-stat-label">POINTS</div><div className="game-stat-value away-value"><b>{liveStats?.away?.score??"—"}</b></div></div>
-        <div className="game-stat-row summary-row"><div className="game-stat-value home-value"><b>{liveStats?.home?.pointsFromTurnovers??0}</b></div><div className="game-stat-label">POINTS FROM TURNOVERS</div><div className="game-stat-value away-value"><b>{liveStats?.away?.pointsFromTurnovers??0}</b></div></div>
+        <div className="game-stat-row summary-row"><div className="game-stat-value home-value"><b>{liveStats?.home?.fastBreakPoints??0}</b></div><div className="game-stat-label">FAST BREAK POINTS</div><div className="game-stat-value away-value"><b>{liveStats?.away?.fastBreakPoints??0}</b></div></div>
       </div>
       {!liveStats && <div className="game-stats-wait">Waiting for live team statistics…</div>}
     </section>
