@@ -1,4 +1,6 @@
-import os, secrets
+import json, os, secrets
+from datetime import datetime, timezone
+from pathlib import Path
 from fastapi import FastAPI, Depends, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -31,7 +33,16 @@ def ingest(body: IngestBody, x_agent_api_key: str | None = Header(default=None),
     try:
         result = process_message(db, body.message, body.matchId)
         db.commit()
-        return {"accepted": True, **result}
+        output_status = None
+        output_match_id = result.get("matchId") or body.matchId
+        if output_match_id:
+            try:
+                output_status = write_titler_json_outputs(db, str(output_match_id))
+            except Exception as export_exc:
+                # Keep successfully ingested feed data even if the local Titler disk export fails.
+                print(f"[Titler JSON] Export failed for match {output_match_id}: {type(export_exc).__name__}: {export_exc}")
+                output_status = {"written": False, "error": str(export_exc)}
+        return {"accepted": True, **result, "titlerOutput": output_status}
     except Exception as exc:
         db.rollback()
         raise HTTPException(status_code=422, detail=f"Feed processing failed: {type(exc).__name__}: {exc}")
@@ -236,6 +247,136 @@ def _live_statistics_payload(db: Session, match_id: str):
         "summary": summary, "competitionStatistics": comp_stats,
         "source": "FIBA TV Client feed",
     }
+
+
+
+def _titler_output_directory() -> Path:
+    configured = os.getenv("FIBA_TITLER_OUTPUT_DIR")
+    if configured:
+        return Path(configured).expanduser()
+    return Path.home() / "Documents" / "FIBA_STATISTICS_CLOUD"
+
+
+def _atomic_write_json(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(temporary, path)
+
+
+def write_titler_json_outputs(db: Session, match_id: str) -> dict:
+    """Write two independent, continuously refreshed Titler Live JSON files."""
+    data = _live_statistics_payload(db, match_id)
+    now = datetime.now(timezone.utc).isoformat()
+    home = data["home"] or {}
+    away = data["away"] or {}
+
+    def shooting(team: dict, key: str) -> dict:
+        value = team.get(key) or {}
+        made = int(value.get("made") or 0)
+        attempted = int(value.get("attempted") or 0)
+        percentage = round((made / attempted) * 100, 1) if attempted else 0.0
+        return {
+            "made": made,
+            "attempted": attempted,
+            "percentage": percentage,
+            "display": f"{made}/{attempted} ({percentage:g}%)",
+        }
+
+    game_stats = {
+        "match_id": data["matchId"],
+        "match_number": data.get("matchNumber"),
+        "match_status": data.get("status"),
+        "period": data.get("period"),
+        "clock": data.get("clock"),
+        "clock_running": data.get("clockRunning"),
+        "home": {
+            "team_name": home.get("team"),
+            "team_code": home.get("teamCode"),
+            "flag_url": home.get("logoUrl"),
+            "score": home.get("score"),
+            "two_points": shooting(home, "twoPointers"),
+            "three_points": shooting(home, "threePointers"),
+            "free_throws": shooting(home, "freeThrows"),
+            "points_from_turnovers": home.get("pointsFromTurnovers"),
+        },
+        "away": {
+            "team_name": away.get("team"),
+            "team_code": away.get("teamCode"),
+            "flag_url": away.get("logoUrl"),
+            "score": away.get("score"),
+            "two_points": shooting(away, "twoPointers"),
+            "three_points": shooting(away, "threePointers"),
+            "free_throws": shooting(away, "freeThrows"),
+            "points_from_turnovers": away.get("pointsFromTurnovers"),
+        },
+        "last_updated_utc": now,
+    }
+
+    def team_leaders(team_number: int, team: dict) -> list[dict]:
+        players = [
+            p for p in data.get("playerStats", [])
+            if int(p.get("teamNumber") or 0) == team_number
+        ]
+        if not players:
+            return []
+        highest = max(int(p.get("points") or 0) for p in players)
+        leaders = [p for p in players if int(p.get("points") or 0) == highest]
+        output = []
+        for p in leaders:
+            output.append({
+                "player_id": p.get("playerId"),
+                "player_name": p.get("player"),
+                "jersey_number": p.get("shirtNumber"),
+                "points": p.get("points") or 0,
+                "two_points": shooting(p, "twoPointers"),
+                "three_points": shooting(p, "threePointers"),
+                "free_throws": shooting(p, "freeThrows"),
+            })
+        return output
+
+    home_leaders = team_leaders(1, home)
+    away_leaders = team_leaders(2, away)
+    top_scorers = {
+        "match_id": data["matchId"],
+        "match_number": data.get("matchNumber"),
+        "home": {
+            "team_name": home.get("team"),
+            "team_code": home.get("teamCode"),
+            "flag_url": home.get("logoUrl"),
+            "top_scorers": home_leaders,
+        },
+        "away": {
+            "team_name": away.get("team"),
+            "team_code": away.get("teamCode"),
+            "flag_url": away.get("logoUrl"),
+            "top_scorers": away_leaders,
+        },
+        "last_updated_utc": now,
+    }
+
+    output_dir = _titler_output_directory()
+    game_path = output_dir / "game_stats_titler.json"
+    scorer_path = output_dir / "top_scorer_titler.json"
+    _atomic_write_json(game_path, game_stats)
+    _atomic_write_json(scorer_path, top_scorers)
+    return {
+        "written": True,
+        "directory": str(output_dir),
+        "files": [str(game_path), str(scorer_path)],
+        "updatedAtUtc": now,
+    }
+
+
+@app.post("/api/v1/matches/{match_id}/titler-export")
+def refresh_titler_outputs(match_id: str, db: Session = Depends(get_db)):
+    """Manually generate/update both local Titler JSON outputs for an existing match."""
+    try:
+        return write_titler_json_outputs(db, match_id)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Titler export failed: {type(exc).__name__}: {exc}")
 
 
 @app.get("/api/v1/matches/{match_id}/live.json")
