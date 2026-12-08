@@ -77,3 +77,17 @@
 .summary-row .game-stat-label{font-weight:800}
 .game-stats-wait{text-align:center;padding:12px;color:#fff;font-size:12px}
 @media(max-width:620px){.game-stats-board{padding:7px}.game-team{gap:6px;padding:8px 6px}.game-team-flag{width:28px;height:19px}.game-stat-row{grid-template-columns:1fr minmax(92px,.9fr) 1fr}.game-stat-value{gap:5px;padding:7px 5px;font-size:10px}.game-stat-label{font-size:9px;padding:5px 2px}}
+
+
+.starting-five-heading{margin-top:38px}
+.starting-five-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.starting-five-card{min-width:0;border:1px solid var(--line);border-radius:14px;padding:16px;background:linear-gradient(145deg,#101d27,#0b141d)}
+.starting-five-team{font-weight:800;font-size:16px;padding-bottom:12px;border-bottom:1px solid var(--line);color:var(--text)}
+.starting-five-list{list-style:none;margin:0;padding:0}
+.starting-five-list li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid #ffffff12}
+.starting-five-number{font:700 15px "DM Mono";color:var(--cyan)}
+.starting-five-list li b{font-size:13px;overflow-wrap:anywhere}
+.starting-five-position{font-size:11px;color:var(--muted)}
+.starting-five-count{padding-top:12px;font:600 10px "DM Mono";letter-spacing:1px;color:var(--cyan);text-align:right}
+.starting-five-empty{padding:18px 4px;color:var(--muted);font-size:12px}
+@media(max-width:620px){.starting-five-grid{grid-template-columns:1fr}}
