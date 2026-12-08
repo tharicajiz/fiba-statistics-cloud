@@ -202,6 +202,8 @@ def _live_statistics_payload(db: Session, match_id: str):
         team_stats.append({
             "teamNumber": team_number, "teamId": team_id,
             "team": team_obj.name if team_obj else None,
+            "teamCode": team_obj.country_code if team_obj else None,
+            "logoUrl": team_obj.logo_url if team_obj else None,
             "score": score_state.get("score", match.home_score if team_number == 1 else match.away_score),
             "teamFouls": score_state.get("teamFouls", score_state.get("fouls")),
             "timeoutsRemaining": score_state.get("timeoutsRemaining"),
@@ -210,6 +212,7 @@ def _live_statistics_payload(db: Session, match_id: str):
             "threePointers": {"made": team_total.get("sThreePointersMade", 0), "attempted": team_total.get("sThreePointersAttempted", 0), "percentage": _pct(team_total.get("sThreePointersMade"), team_total.get("sThreePointersAttempted"))},
             "freeThrows": {"made": team_total.get("sFreeThrowsMade", 0), "attempted": team_total.get("sFreeThrowsAttempted", 0), "percentage": _pct(team_total.get("sFreeThrowsMade"), team_total.get("sFreeThrowsAttempted"))},
             "rebounds": team_total.get("sReboundsTotal", team_total.get("sReboundsPersonal", 0)),
+            "pointsFromTurnovers": team_total.get("sPointsFromTurnovers", 0),
             "assists": team_total.get("sAssists", 0), "steals": team_total.get("sSteals", 0),
             "blocks": team_total.get("sBlocks", 0), "turnovers": team_total.get("sTurnovers", 0),
             "raw": team_total,
