@@ -29,7 +29,14 @@ function unwrap(value: any): { message: AnyRecord; matchId: string | null; recei
     return {
       message: value.message,
       matchId: text(value.matchId),
-      receivedAt: text(value.receivedAtUtc),
+      receivedAt: text(value.receivedAtUtc ?? value.received_at),
+    };
+  }
+  if (value?.data && typeof value.data === "object") {
+    return {
+      message: value.data,
+      matchId: text(value.matchId),
+      receivedAt: text(value.received_at ?? value.receivedAtUtc),
     };
   }
   return { message: value && typeof value === "object" ? value : {}, matchId: null, receivedAt: null };
