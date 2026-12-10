@@ -30,7 +30,7 @@ cd agent
 py -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-$env:FIBA_TV_HOST='172.16.15.219'
+$env:FIBA_TV_HOST='172.16.15.115'
 $env:FIBA_TV_PORT='7677'
 $env:FIBA_CLOUD_API_URL='https://YOUR-CLOUD-DOMAIN/api/v1/ingest'
 $env:FIBA_AGENT_API_KEY='YOUR-AGENT-API-KEY'
