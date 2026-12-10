@@ -97,7 +97,7 @@ def run():
         try:
             sock = socket.create_connection((SERVER_IP, SERVER_PORT), timeout=10)
             sock.settimeout(None)
-            sock.sendall((json.dumps(SUBSCRIPTION, separators=(",", ":")) + "\\n").encode("utf-8"))
+            sock.sendall((json.dumps(SUBSCRIPTION, separators=(",", ":")) + "\n").encode("utf-8"))
             print("CONNECTED - Recording live JSON")
             buffer = ""
             current_match_id = None
@@ -108,7 +108,7 @@ def run():
                 buffer += chunk.decode("utf-8", errors="strict")
                 buffer, current_match_id = process_buffer(buffer, current_match_id)
         except KeyboardInterrupt:
-            print("\\nSTOPPED")
+            print("\nSTOPPED")
             break
         except Exception as exc:
             print(f"CONNECTION ERROR: {exc}; retrying in {RECONNECT_SECONDS}s")
