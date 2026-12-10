@@ -86,7 +86,7 @@ function buildResponse(latest: AnyRecord) {
     const rosterTeam = teamByNumber.get(teamNumber) || {};
     const detail = rosterTeam.detail || {};
     const roster = Array.isArray(rosterTeam.players) ? rosterTeam.players : [];
-    const rosterByPno = new Map(roster.map((p: AnyRecord) => [String(p.pno ?? p.shirtNumber ?? ""), p]));
+    const rosterByPno = new Map<string, AnyRecord>(roster.map((p: AnyRecord) => [String(p.pno ?? p.shirtNumber ?? ""), p] as [string, AnyRecord]));
     const total = teamTotals(teamNumber);
     const totals = total.team || {};
     const stats = Array.isArray(total.players) ? total.players : [];
