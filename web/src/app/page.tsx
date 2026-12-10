@@ -5,9 +5,11 @@ type Counts = { tournaments:number; matches:number; teams:number; players:number
 type Match = { matchId:string; matchNumber:string|null; matchName:string|null; status:string|null; homeTeamId:string|null; awayTeamId:string|null; homeTeam:string|null; awayTeam:string|null; homeScore:number|null; awayScore:number|null; clock:string|null; period:number|null; venue:string|null };
 type Feed = { id:number; matchId:string|null; feedType:string; receivedAt:string|null; messageHash:string; payload:Record<string,unknown> };
 type FeedType = { feedType:string; count:number };
+type CompletedMatch = { matchId:string; matchNumber:string|null; matchName:string|null; homeTeam:string; awayTeam:string; homeScore:number|null; awayScore:number|null; completedAt:string|null; downloadUrl:string };
 export default function Home() {
   const [counts,setCounts] = useState<Counts|null>(null);
   const [matches,setMatches] = useState<Match[]>([]);
+  const [completedMatches,setCompletedMatches] = useState<CompletedMatch[]>([]);
   const [feeds,setFeeds] = useState<Feed[]>([]);
   const [feedTypes,setFeedTypes] = useState<FeedType[]>([]);
   const [selected,setSelected] = useState<Feed|null>(null);
@@ -24,7 +26,7 @@ export default function Home() {
       const response = await fetch(LOCAL_DATA,{cache:"no-store"});
       if(!response.ok) throw new Error("Local FIBA JSON not found");
       const data = await response.json();
-      setCounts(data.counts); setMatches(data.matches || []); setError("");
+      setCounts(data.counts); setMatches(data.matches || []); setCompletedMatches(data.completedMatches || []); setError("");
       if(data.liveStats){setLiveStats(data.liveStats);setLiveError("");setLiveUpdated(new Date().toLocaleTimeString());}
     } catch {
       setError("Local FIBA JSON not found. Start the FIBA recorder and check FIBA_LOCAL_DATA_DIR.");
@@ -81,6 +83,8 @@ export default function Home() {
     <section className="stats-grid">{([ ["Tournaments",counts?.tournaments], ["Matches",counts?.matches], ["Teams",counts?.teams], ["Players",counts?.players], ["Officials",counts?.officials], ["Raw feed messages",counts?.rawMessages] ] as [string,number|undefined][]).map(([label,value])=><article className="stat" key={label}><div>{label}</div><strong>{value ?? "—"}</strong><small>Local feed data</small></article>)}</section>
     <section className="section-head"><div><div className="eyebrow">FIBA FEED INGESTION</div><h3>Automatically detected matches</h3></div><span className="live-pill">● LOCAL JSON</span></section>
     <section className="match-list">{matches.length ? matches.map(m=><article className="match" key={m.matchId}><div className="match-meta"><span>MATCH {m.matchNumber || m.matchId}</span><span>{m.status || "FEED RECEIVED"}</span></div><div className="scoreline"><div><b>{m.homeTeam || "Home team pending"}</b><strong>{m.homeScore ?? "–"}</strong></div><label>VS</label><div><b>{m.awayTeam || "Away team pending"}</b><strong>{m.awayScore ?? "–"}</strong></div></div><footer><span>{m.matchName || "FIBA Match"}</span><span>{m.venue || "Venue from feed pending"}</span><span>{m.period ? `Q${m.period}` : ""} {m.clock || ""}</span></footer></article>) : <div className="empty"><div className="empty-icon">⌁</div><h4>Waiting for FIBA feed</h4><p>When the venue agent connects, matches, teams, players and officials will appear here automatically.</p></div>}</section>
+    <section className="section-head completed-heading"><div><div className="eyebrow">LOCAL JSON ARCHIVE</div><h3>Completed Matches</h3><p className="section-sub">Automatically saved by Match ID when the FIBA feed reports a final status.</p></div><span className="live-pill">{completedMatches.length} SAVED</span></section>
+    <section className="match-list completed-list">{completedMatches.length ? completedMatches.map(m=><article className="match" key={m.matchId}><div className="match-meta"><span>MATCH {m.matchNumber || m.matchId}</span><span>COMPLETED · AUTO SAVED</span></div><div className="scoreline"><div><b>{m.homeTeam}</b><strong>{m.homeScore ?? "–"}</strong></div><label>VS</label><div><b>{m.awayTeam}</b><strong>{m.awayScore ?? "–"}</strong></div></div><footer><span>{m.matchName || "FIBA Match"}</span><span>{m.completedAt ? new Date(m.completedAt).toLocaleString() : "Saved locally"}</span><a href={m.downloadUrl} target="_blank" rel="noreferrer">Open JSON archive ↗</a></footer></article>) : <div className="empty"><div className="empty-icon">✓</div><h4>No completed matches saved yet</h4><p>Completed matches will appear here automatically after the recorder receives the final match status.</p></div>}</section>
     <section className="section-head live-stats-heading"><div><div className="eyebrow">LIVE PLAYER PERFORMANCE</div><h3>Live Match Top Scorers</h3><p className="section-sub">Team leaders with points and shooting accuracy, updated from the latest FIBA boxscore.</p></div><span className="live-pill">● LIVE · 3s SYNC</span></section>
     <section className="live-stats-panel">
       <div className="live-stats-toolbar">
