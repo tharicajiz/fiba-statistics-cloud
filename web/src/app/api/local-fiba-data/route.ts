@@ -212,7 +212,7 @@ export async function GET() {
   const configured = process.env.FIBA_LOCAL_DATA_DIR;
   const dataDir = configured
     ? path.resolve(configured)
-    : path.resolve(process.cwd(), "../agent/live-data");
+    : path.resolve(process.cwd(), "../scripts/live-data");
   const latestPath = path.join(dataDir, "latest", "latest_by_type.json");
   const latest = readJson(latestPath);
   if (!latest) {
