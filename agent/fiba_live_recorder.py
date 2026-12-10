@@ -13,6 +13,7 @@ RECONNECT_SECONDS = int(os.getenv("FIBA_RECONNECT_SECONDS", "5"))
 ARCHIVE_DIR = Path(os.getenv("FIBA_LOCAL_DATA_DIR", str(Path(__file__).resolve().parent / "live-data")))
 RAW_DIR = ARCHIVE_DIR / "raw"
 LATEST_DIR = ARCHIVE_DIR / "latest"
+COMPLETED_DIR = ARCHIVE_DIR / "completed-matches"
 SUBSCRIPTION = {"type": "parameters", "types": "st, se, ac, mi, te, of, su, box, pbp, cs, sd, sc"}
 
 
@@ -23,9 +24,49 @@ def atomic_json(path: Path, payload: dict) -> None:
     temporary.replace(path)
 
 
+def terminal_status(value) -> bool:
+    """Recognize terminal match states without relying on numeric status codes."""
+    terminal = {"FINISHED", "COMPLETED", "COMPLETE", "FINAL", "ENDED", "CLOSED"}
+    if isinstance(value, dict):
+        for key in ("matchStatus", "status", "state", "gameStatus"):
+            raw = value.get(key)
+            if isinstance(raw, str) and raw.strip().upper().replace("-", "_").replace(" ", "_") in terminal:
+                return True
+        nested = value.get("match")
+        if isinstance(nested, dict) and terminal_status(nested):
+            return True
+        rows = value.get("matches")
+        if isinstance(rows, list) and any(terminal_status(row) for row in rows if isinstance(row, dict)):
+            return True
+    return False
+
+
+def update_match_archive(message: dict, match_id: str | None, received_at: str) -> None:
+    if not match_id:
+        return
+    COMPLETED_DIR.mkdir(parents=True, exist_ok=True)
+    archive_file = COMPLETED_DIR / (match_id + ".json")
+    try:
+        archive = json.loads(archive_file.read_text(encoding="utf-8")) if archive_file.exists() else {}
+        if not isinstance(archive, dict):
+            archive = {}
+    except (OSError, json.JSONDecodeError):
+        archive = {}
+    feeds = archive.get("feeds")
+    if not isinstance(feeds, dict):
+        feeds = {}
+    feed_type = str(message.get("type") or "unknown")
+    feeds[feed_type] = {"received_at": received_at, "data": message}
+    archive.update({"matchId": match_id, "updatedAt": received_at, "feeds": feeds})
+    if terminal_status(message):
+        archive["status"] = "COMPLETED"
+        archive["completedAt"] = archive.get("completedAt") or received_at
+    atomic_json(archive_file, archive)
+
 def archive_message(message: dict, match_id: str | None) -> None:
     now = datetime.now(timezone.utc).isoformat()
     envelope = {"received_at": now, "matchId": match_id, "data": message}
+    update_match_archive(message, match_id, now)
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     LATEST_DIR.mkdir(parents=True, exist_ok=True)
     raw_file = RAW_DIR / f"fiba_live_{datetime.now().strftime('%Y%m%d')}.jsonl"
