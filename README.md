@@ -86,3 +86,28 @@ The API stores the latest complete FIBA TV payload per match and feed type in `l
 - `GET /api/v1/matches/{fibaMatchId}/outputs.json` — combined live match, player, team and recent play-by-play output.
 
 The latest-feed table is created automatically by SQLAlchemy on backend startup for existing SQLite development databases. The raw feed log remains the source audit trail; calculated outputs are served from the database and are not separate local files in this iteration.
+
+## Local-only dashboard (no FastAPI, PostgreSQL or cloud API)
+
+The Next.js dashboard can read the venue PC's local FIBA recorder archive directly. The recorder writes `latest/latest_by_type.json`; the dashboard's server-side route reads that file and calculates the live team/player statistics and top scorers from the latest `status`, `teams`, `boxscore`, `matchInformation`, and `playbyplay` snapshots. The browser never accesses the PC filesystem directly.
+
+1. Start the standalone recorder in one PowerShell window:
+   ```powershell
+   cd agent
+   $env:FIBA_TV_HOST='172.16.15.115'
+   $env:FIBA_TV_PORT='7677'
+   $env:FIBA_LOCAL_DATA_DIR='D:\\fiba stat\\live-data'
+   py fiba_live_recorder.py
+   ```
+   This script opens one FIBA TV TCP connection and saves JSON locally. It does not call the cloud API or change Ultra Scorer UDP.
+2. In a second PowerShell window, open `web/` and copy `.env.local.example` to `.env.local`.
+3. Set `FIBA_LOCAL_DATA_DIR=D:/fiba stat/live-data` in `web/.env.local` (same folder used by the recorder).
+4. Run only the dashboard:
+   ```powershell
+   cd web
+   npm install
+   npm run dev
+   ```
+5. Open `http://localhost:3000`.
+
+The dashboard polls the local snapshot every 3–5 seconds. No FastAPI process, PostgreSQL, Docker, API key, or cloud endpoint is required for this local mode. The existing cloud backend and cloud agent files are intentionally left unchanged. The local dashboard currently shows the latest snapshot per feed type; it is not a full historical raw-message browser. Ultra Scorer UDP integration is not changed.
