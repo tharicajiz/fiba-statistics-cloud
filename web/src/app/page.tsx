@@ -125,7 +125,6 @@ export default function Home() {
           </div>
         </section>
       </div>}
-      </div>
       {liveError && <div className="live-hint">{liveError} Confirm that the local recorder is running and boxscore feed is arriving.</div>}
       <div className="top-scorer-grid">
         {[{number:1,label:"HOME TEAM",team:liveStats?.home},{number:2,label:"AWAY TEAM",team:liveStats?.away}].map(side=>{
