@@ -238,7 +238,7 @@ function readCompletedMatches(dataDir: string) {
       matchName: text(matchInfo.matchName),
       homeTeam: teamName(1), awayTeam: teamName(2),
       homeScore: score(1), awayScore: score(2),
-      completedAt: text(archive.completedAt), updatedAt: text(archive.updatedAt),
+      completedAt: text(archive.completedAt), completionMethod: text(archive.completionMethod) || "AUTO", updatedAt: text(archive.updatedAt),
       downloadUrl: `/api/local-fiba-data/completed/${encodeURIComponent(text(archive.matchId) || name.replace(/\\.json$/, ""))}`
     }];
   }).sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
