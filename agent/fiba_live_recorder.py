@@ -57,7 +57,11 @@ def update_match_archive(message: dict, match_id: str | None, received_at: str) 
         feeds = {}
     feed_type = str(message.get("type") or "unknown")
     feeds[feed_type] = {"received_at": received_at, "data": message}
-    archive.update({"matchId": match_id, "updatedAt": received_at, "feeds": feeds})
+    history = archive.get("messages")
+    if not isinstance(history, list):
+        history = []
+    history.append({"received_at": received_at, "type": feed_type, "data": message})
+    archive.update({"matchId": match_id, "updatedAt": received_at, "feeds": feeds, "messages": history})
     if terminal_status(message):
         archive["status"] = "COMPLETED"
         archive["completedAt"] = archive.get("completedAt") or received_at
