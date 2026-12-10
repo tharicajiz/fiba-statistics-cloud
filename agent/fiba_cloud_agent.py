@@ -97,7 +97,7 @@ def archive_local_message(envelope):
     day = datetime.now().strftime("%Y%m%d")
     raw_path = LOCAL_RAW_DIR / f"fiba_live_{day}.jsonl"
     with raw_path.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(envelope, ensure_ascii=False) + "\\n")
+        handle.write(json.dumps(envelope, ensure_ascii=False) + "\n")
         handle.flush()
 
     latest_path = LOCAL_LATEST_DIR / "latest_by_type.json"
