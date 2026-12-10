@@ -209,16 +209,24 @@ function buildResponse(latest: AnyRecord) {
 }
 
 export async function GET() {
-  const configured = process.env.FIBA_LOCAL_DATA_DIR;
-  const dataDir = configured
-    ? path.resolve(configured)
-    : path.resolve(process.cwd(), "../scripts/live-data");
-  const latestPath = path.join(dataDir, "latest", "latest_by_type.json");
+  const configured = process.env.FIBA_LOCAL_DATA_DIR?.trim();
+  // Support starting Next.js from either the repository root or /web.
+  const dataDirs = configured
+    ? [path.resolve(configured)]
+    : [
+        path.resolve(process.cwd(), "../scripts/live-data"),
+        path.resolve(process.cwd(), "scripts/live-data"),
+        path.resolve(process.cwd(), "../../scripts/live-data"),
+      ];
+  const candidates = dataDirs.map((dir) => path.join(dir, "latest", "latest_by_type.json"));
+  const latestPath = candidates.find((file) => existsSync(file)) || candidates[0];
   const latest = readJson(latestPath);
   if (!latest) {
     return NextResponse.json({
-      error: "Local FIBA snapshot not found.",
+      error: "Local FIBA snapshot not found. Checked all supported local paths.",
       expectedFile: latestPath,
+      checkedFiles: candidates,
+      cwd: process.cwd(),
       source: "local-json",
       connected: false,
       counts: null,
