@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 export const runtime = "nodejs";
@@ -208,6 +208,42 @@ function buildResponse(latest: AnyRecord) {
   };
 }
 
+function readCompletedMatches(dataDir: string) {
+  const folder = path.join(dataDir, "completed-matches");
+  if (!existsSync(folder)) return [];
+  return readdirSync(folder).filter((name) => name.endsWith(".json")).flatMap((name) => {
+    const archive = readJson(path.join(folder, name));
+    if (!archive || archive.status !== "COMPLETED") return [];
+    const feeds = archive.feeds || {};
+    const info = feeds.matchInformation?.data || {};
+    const matchInfo = info.match || {};
+    const status = feeds.status?.data || {};
+    const teamsFeed = feeds.teams?.data || {};
+    const boxscore = feeds.boxscore?.data || {};
+    const teamRows = Array.isArray(teamsFeed.teams) ? teamsFeed.teams : [];
+    const boxTeams = Array.isArray(boxscore.teams) ? boxscore.teams : [];
+    const scoreRows = Array.isArray(status.scores) ? status.scores : [];
+    const teamName = (n: number) => {
+      const row = teamRows.find((item: AnyRecord) => number(item.teamNumber) === n) || {};
+      return text(row.detail?.teamName) || text(row.detail?.teamNickname) || (n === 1 ? "Home team" : "Away team");
+    };
+    const score = (n: number) => {
+      const row = scoreRows.find((item: AnyRecord) => number(item.teamNumber) === n) || {};
+      const box = boxTeams.find((item: AnyRecord) => number(item.teamNumber) === n) || {};
+      return row.score ?? box.total?.team?.sPoints ?? null;
+    };
+    return [{
+      matchId: text(archive.matchId) || name.replace(/\\.json$/, ""),
+      matchNumber: text(matchInfo.matchNumber),
+      matchName: text(matchInfo.matchName),
+      homeTeam: teamName(1), awayTeam: teamName(2),
+      homeScore: score(1), awayScore: score(2),
+      completedAt: text(archive.completedAt), updatedAt: text(archive.updatedAt),
+      downloadUrl: `/api/local-fiba-data/completed/${encodeURIComponent(text(archive.matchId) || name.replace(/\\.json$/, ""))}`
+    }];
+  }).sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
+}
+
 export async function GET() {
   const configured = process.env.FIBA_LOCAL_DATA_DIR?.trim();
   // Support starting Next.js from either the repository root or /web.
@@ -236,7 +272,8 @@ export async function GET() {
       liveStats: null,
     }, { status: 503 });
   }
-  return NextResponse.json(buildResponse(latest), {
+  const response = buildResponse(latest);
+  return NextResponse.json({ ...response, completedMatches: readCompletedMatches(path.dirname(path.dirname(latestPath))) }, {
     headers: { "Cache-Control": "no-store, max-age=0" },
   });
 }
