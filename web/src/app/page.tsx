@@ -20,7 +20,10 @@ export default function Home() {
   const [liveError,setLiveError] = useState("");
   const [liveUpdated,setLiveUpdated] = useState<string|null>(null);
   const [error,setError] = useState("");
-  const [loading,setLoading] = useState(false);\n  const [showEndConfirm,setShowEndConfirm] = useState(false);\n  const [savingEndMatch,setSavingEndMatch] = useState(false);\n  const [endSaveMessage,setEndSaveMessage] = useState("");
+  const [loading,setLoading] = useState(false);
+  const [showEndConfirm,setShowEndConfirm] = useState(false);
+  const [savingEndMatch,setSavingEndMatch] = useState(false);
+  const [endSaveMessage,setEndSaveMessage] = useState("");
   async function refreshDashboard() {
     try {
       const response = await fetch(LOCAL_DATA,{cache:"no-store"});
