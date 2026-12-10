@@ -20,7 +20,7 @@ export default function Home() {
   const [liveError,setLiveError] = useState("");
   const [liveUpdated,setLiveUpdated] = useState<string|null>(null);
   const [error,setError] = useState("");
-  const [loading,setLoading] = useState(false);
+  const [loading,setLoading] = useState(false);\n  const [showEndConfirm,setShowEndConfirm] = useState(false);\n  const [savingEndMatch,setSavingEndMatch] = useState(false);\n  const [endSaveMessage,setEndSaveMessage] = useState("");
   async function refreshDashboard() {
     try {
       const response = await fetch(LOCAL_DATA,{cache:"no-store"});
@@ -45,6 +45,27 @@ export default function Home() {
     } catch {
       setError("Unable to read local FIBA JSON. Check that the recorder is saving latest_by_type.json.");
     } finally { setLoading(false); }
+  }
+  async function endAndSaveMatch() {
+    if (!liveMatchId || savingEndMatch) return;
+    setSavingEndMatch(true);
+    setEndSaveMessage("");
+    try {
+      const response = await fetch("/api/manual-end-match", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ matchId: liveMatchId }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to save match.");
+      setShowEndConfirm(false);
+      setEndSaveMessage("Match ended and saved successfully. Archive: " + result.matchId);
+      await refreshDashboard();
+    } catch (e) {
+      setEndSaveMessage(e instanceof Error ? e.message : "Unable to save match.");
+    } finally {
+      setSavingEndMatch(false);
+    }
   }
   useEffect(()=>{ refreshDashboard(); const timer=setInterval(refreshDashboard,5000); return ()=>clearInterval(timer); },[]);
   useEffect(()=>{ refreshFeeds(); const timer=setInterval(refreshFeeds,5000); return ()=>clearInterval(timer); },[filterType,filterMatch]);
@@ -90,6 +111,20 @@ export default function Home() {
       <div className="live-stats-toolbar">
         <label>SELECT MATCH<select value={liveMatchId} onChange={e=>setLiveMatchId(e.target.value)}><option value="">Choose a match</option>{matches.map(m=><option key={m.matchId} value={m.matchId}>{"Match "+(m.matchNumber||m.matchId)+" · "+(m.homeTeam||"Home")+" vs "+(m.awayTeam||"Away")}</option>)}</select></label>
         <span className="live-last-update">{liveUpdated?"Updated "+liveUpdated:"Waiting for live data"}</span>
+        <button type="button" onClick={()=>{setEndSaveMessage("");setShowEndConfirm(true);}} disabled={!liveMatchId || completedMatches.some(m=>m.matchId===liveMatchId)}>END MATCH &amp; SAVE</button>
+      </div>
+      {endSaveMessage && <div className="live-hint" role="status">{endSaveMessage}</div>}
+      {showEndConfirm && <div role="presentation" onClick={()=>!savingEndMatch&&setShowEndConfirm(false)} style={{position:"fixed",inset:0,zIndex:1000,background:"rgba(0,0,0,.72)",display:"grid",placeItems:"center",padding:20}}>
+        <section role="dialog" aria-modal="true" aria-labelledby="end-match-title" onClick={e=>e.stopPropagation()} style={{width:"min(100%,480px)",background:"#111827",color:"#fff",border:"1px solid #ef4444",borderRadius:16,padding:24,boxShadow:"0 24px 80px rgba(0,0,0,.45)"}}>
+          <div style={{fontSize:12,fontWeight:800,letterSpacing:2,color:"#f87171"}}>WARNING · FINAL ACTION</div>
+          <h3 id="end-match-title" style={{fontSize:24,margin:"10px 0"}}>End this match and save?</h3>
+          <p style={{color:"#cbd5e1",lineHeight:1.6}}>This will mark match <b>{liveMatchId}</b> as COMPLETED and save the latest available FIBA feed snapshot to the local completed-match archive. This action cannot be undone from this screen.</p>
+          <div style={{display:"flex",justifyContent:"flex-end",gap:10,marginTop:24}}>
+            <button type="button" disabled={savingEndMatch} onClick={()=>setShowEndConfirm(false)}>Cancel</button>
+            <button type="button" disabled={savingEndMatch} onClick={endAndSaveMatch}>{savingEndMatch?"Saving…":"Confirm & Save"}</button>
+          </div>
+        </section>
+      </div>}
       </div>
       {liveError && <div className="live-hint">{liveError} Confirm that the local recorder is running and boxscore feed is arriving.</div>}
       <div className="top-scorer-grid">
