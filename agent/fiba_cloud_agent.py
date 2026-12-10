@@ -22,6 +22,10 @@ API_KEY = os.getenv("FIBA_AGENT_API_KEY", "")
 AGENT_ID = os.getenv("FIBA_AGENT_ID", socket.gethostname())
 RECONNECT_SECONDS = int(os.getenv("FIBA_RECONNECT_SECONDS", "5"))
 SPOOL_PATH = Path(os.getenv("FIBA_SPOOL_PATH", "./spool/pending.jsonl"))
+LOCAL_ARCHIVE_DIR = Path(os.getenv("FIBA_LOCAL_ARCHIVE_DIR", str(Path(__file__).resolve().parent / "live-data")))
+LOCAL_RAW_DIR = LOCAL_ARCHIVE_DIR / "raw"
+LOCAL_LATEST_DIR = LOCAL_ARCHIVE_DIR / "latest"
+
 
 FEEDS = {
     "st": ("status", "01-status"), "se": ("setup", "02-setup"),
@@ -79,6 +83,35 @@ def drain_spool():
     temp.replace(SPOOL_PATH)
 
 
+def _atomic_write_json(path, payload):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporary.replace(path)
+
+
+def archive_local_message(envelope):
+    """Keep a permanent local raw archive plus the latest payload per feed type."""
+    LOCAL_RAW_DIR.mkdir(parents=True, exist_ok=True)
+    LOCAL_LATEST_DIR.mkdir(parents=True, exist_ok=True)
+    day = datetime.now().strftime("%Y%m%d")
+    raw_path = LOCAL_RAW_DIR / f"fiba_live_{day}.jsonl"
+    with raw_path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(envelope, ensure_ascii=False) + "\n")
+        handle.flush()
+
+    latest_path = LOCAL_LATEST_DIR / "latest_by_type.json"
+    try:
+        latest = json.loads(latest_path.read_text(encoding="utf-8")) if latest_path.exists() else {}
+        if not isinstance(latest, dict):
+            latest = {}
+    except (OSError, json.JSONDecodeError):
+        latest = {}
+    feed_type = str((envelope.get("message") or {}).get("type") or "unknown")
+    latest[feed_type] = envelope
+    _atomic_write_json(latest_path, latest)
+
+
 def forward_message(message, current_match_id):
     envelope = {
         "message": message,
@@ -86,6 +119,13 @@ def forward_message(message, current_match_id):
         "receivedAtUtc": datetime.now(timezone.utc).isoformat(),
         "agentId": AGENT_ID,
     }
+    # Permanent local archive is independent of the temporary cloud retry spool.
+    # A local disk error must not prevent the cloud delivery attempt.
+    try:
+        archive_local_message(envelope)
+    except Exception as exc:
+        print(f"[LOCAL ARCHIVE] write failed: {type(exc).__name__}: {exc}")
+
     # Persist to retry queue first, then attempt delivery. Queue is not the
     # primary database and is deleted as soon as the cloud acknowledges it.
     enqueue(envelope)
@@ -146,7 +186,9 @@ def process_buffer(buffer, current_match_id):
             current_match_id = explicit_id
         elif feed_type == "schedule":
             # Never select an arbitrary scheduled match. Only adopt one unambiguous live row.
-            current_match_id = _live_match_id_from_schedule(obj)
+            scheduled_live_id = _live_match_id_from_schedule(obj)
+            if scheduled_live_id:
+                current_match_id = scheduled_live_id
 
         try:
             forward_message(obj, current_match_id)

@@ -36,7 +36,7 @@ $env:FIBA_CLOUD_API_URL='https://YOUR-CLOUD-DOMAIN/api/v1/ingest'
 $env:FIBA_AGENT_API_KEY='YOUR-AGENT-API-KEY'
 py fiba_cloud_agent.py
 ```
-The venue PC must be able to reach the FIBA TV Feed on its venue LAN and the cloud API over HTTPS. Keep the agent running as a Windows service for unattended operation; service installation is a later deployment step.
+The venue PC must be able to reach the FIBA TV Feed on its venue LAN and the cloud API over HTTPS. The agent uses one FIBA TCP connection and performs both jobs from that same stream: it permanently archives received messages under `agent/live-data/raw/` and `agent/live-data/latest/latest_by_type.json`, while forwarding them to the cloud database. The separate `live-data` archive is not the retry spool. Keep the agent running as a Windows service for unattended operation; service installation is a later deployment step.
 
 ## Data mapping notes
 The supplied sample confirms these feed types and fields:
@@ -48,7 +48,7 @@ The supplied sample confirms these feed types and fields:
 - `schedule`: match list and home/away competitor flags.
 - `standings`: standings records (the supplied snapshot's names and values were blank/zero, so this app preserves them and does not treat them as authoritative populated standings).
 
-The agent attaches the latest received `matchId` as feed context because several FIBA feed messages (for example teams, officials and boxscore) do not include a match ID in their own payload. On a new match, the `matchInformation` feed changes that context.
+The agent attaches the latest received `matchId` as feed context because several FIBA feed messages (for example teams, officials and boxscore) do not include a match ID in their own payload. On a new match, the `matchInformation` feed changes that context. A non-live schedule snapshot does not clear an already identified active match.
 
 ## Current development status
 This is the first working foundation, not a production deployment. Before live use, test the venue's real feed with cloud credentials, confirm FIBA's match switching behavior and event corrections, add database migrations, TLS/domain setup, backups, user roles, and Windows service packaging.
