@@ -92,9 +92,17 @@ The latest-feed table is created automatically by SQLAlchemy on backend startup 
 
 The Next.js dashboard can read the venue PC's local FIBA recorder archive directly. The recorder writes `latest/latest_by_type.json`; the dashboard's server-side route reads that file and calculates the live team/player statistics and top scorers from the latest `status`, `teams`, `boxscore`, `matchInformation`, and `playbyplay` snapshots. The browser never accesses the PC filesystem directly.
 
-1. Keep the local FIBA recorder running so it continues updating `latest_by_type.json`.
-2. In `web/`, copy `.env.local.example` to `.env.local`.
-3. Set `FIBA_LOCAL_DATA_DIR` to the exact folder containing the recorder's `raw` and `latest` folders. Example: `FIBA_LOCAL_DATA_DIR=D:/fiba stat/live-data`.
+1. Start the standalone recorder in one PowerShell window:
+   ```powershell
+   cd agent
+   $env:FIBA_TV_HOST='172.16.15.115'
+   $env:FIBA_TV_PORT='7677'
+   $env:FIBA_LOCAL_DATA_DIR='D:\\fiba stat\\live-data'
+   py fiba_live_recorder.py
+   ```
+   This script opens one FIBA TV TCP connection and saves JSON locally. It does not call the cloud API or change Ultra Scorer UDP.
+2. In a second PowerShell window, open `web/` and copy `.env.local.example` to `.env.local`.
+3. Set `FIBA_LOCAL_DATA_DIR=D:/fiba stat/live-data` in `web/.env.local` (same folder used by the recorder).
 4. Run only the dashboard:
    ```powershell
    cd web
