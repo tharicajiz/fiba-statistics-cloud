@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-const API = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+const LOCAL_DATA = "/api/local-fiba-data";
 type Counts = { tournaments:number; matches:number; teams:number; players:number; officials:number; rawMessages:number; activeMatches:number };
 type Match = { matchId:string; matchNumber:string|null; matchName:string|null; status:string|null; homeTeamId:string|null; awayTeamId:string|null; homeTeam:string|null; awayTeam:string|null; homeScore:number|null; awayScore:number|null; clock:string|null; period:number|null; venue:string|null };
 type Feed = { id:number; matchId:string|null; feedType:string; receivedAt:string|null; messageHash:string; payload:Record<string,unknown> };
@@ -21,26 +21,28 @@ export default function Home() {
   const [loading,setLoading] = useState(false);
   async function refreshDashboard() {
     try {
-      const [a,b] = await Promise.all([fetch(`${API}/api/v1/dashboard`,{cache:"no-store"}),fetch(`${API}/api/v1/matches`,{cache:"no-store"})]);
-      if(!a.ok || !b.ok) throw new Error("API unavailable");
-      setCounts(await a.json()); setMatches(await b.json()); setError("");
-    } catch { setError("Cloud API not connected. Start the backend and check NEXT_PUBLIC_API_BASE_URL."); }
+      const response = await fetch(LOCAL_DATA,{cache:"no-store"});
+      if(!response.ok) throw new Error("Local FIBA JSON not found");
+      const data = await response.json();
+      setCounts(data.counts); setMatches(data.matches || []); setError("");
+      if(data.liveStats){setLiveStats(data.liveStats);setLiveError("");setLiveUpdated(new Date().toLocaleTimeString());}
+    } catch {
+      setError("Local FIBA JSON not found. Start the FIBA recorder and check FIBA_LOCAL_DATA_DIR.");
+    }
   }
   async function refreshFeeds() {
     setLoading(true);
     try {
-      const params=new URLSearchParams({limit:"100"});
-      if(filterType) params.set("feed_type",filterType);
-      if(filterMatch) params.set("match_id",filterMatch);
-      const [a,b]=await Promise.all([
-        fetch(`${API}/api/v1/raw-feeds?${params}`,{cache:"no-store"}),
-        fetch(`${API}/api/v1/raw-feeds/types`,{cache:"no-store"})
-      ]);
-      if(!a.ok || !b.ok) throw new Error("Raw feed API unavailable");
-      const data=await a.json(); setFeeds(data.items||[]); setFeedTypes(await b.json());
-      setSelected(current => current ? (data.items||[]).find((x:Feed)=>x.id===current.id)||null : (data.items||[])[0]||null);
-    } catch { setError("Unable to load raw feed records. Check backend connection."); }
-    finally { setLoading(false); }
+      const response = await fetch(LOCAL_DATA,{cache:"no-store"});
+      if(!response.ok) throw new Error("Local JSON unavailable");
+      const data = await response.json();
+      const all = data.feeds || [];
+      const filtered = all.filter((item:Feed)=> (!filterType || item.feedType===filterType) && (!filterMatch || String(item.matchId||"").includes(filterMatch)));
+      setFeeds(filtered); setFeedTypes(data.feedTypes || []);
+      setSelected(current => current ? filtered.find((x:Feed)=>x.id===current.id)||filtered[0]||null : filtered[0]||null);
+    } catch {
+      setError("Unable to read local FIBA JSON. Check that the recorder is saving latest_by_type.json.");
+    } finally { setLoading(false); }
   }
   useEffect(()=>{ refreshDashboard(); const timer=setInterval(refreshDashboard,5000); return ()=>clearInterval(timer); },[]);
   useEffect(()=>{ refreshFeeds(); const timer=setInterval(refreshFeeds,5000); return ()=>clearInterval(timer); },[filterType,filterMatch]);
@@ -53,10 +55,12 @@ export default function Home() {
     let cancelled=false;
     async function refreshLiveStats(){
       try {
-        const response=await fetch(API+"/api/v1/matches/"+encodeURIComponent(liveMatchId)+"/statistics.json",{cache:"no-store"});
-        if(!response.ok) throw new Error(response.status===404?"No live statistics found for this match yet.":"Unable to load live statistics.");
+        const response=await fetch(LOCAL_DATA,{cache:"no-store"});
+        if(!response.ok) throw new Error("Local live data unavailable.");
         const data=await response.json();
-        if(!cancelled){setLiveStats(data);setLiveError("");setLiveUpdated(new Date().toLocaleTimeString());}
+        if(!cancelled && data.liveStats){
+          setLiveStats(data.liveStats); setLiveError(""); setLiveUpdated(new Date().toLocaleTimeString());
+        }
       } catch(e) { if(!cancelled) setLiveError(e instanceof Error?e.message:"Live statistics unavailable."); }
     }
     refreshLiveStats();
@@ -71,11 +75,11 @@ export default function Home() {
   };
   const totalFiltered=useMemo(()=>feedTypes.filter(x=>!filterType||x.feedType===filterType).reduce((n,x)=>n+x.count,0),[feedTypes,filterType]);
   return <main className="shell">
-    <header className="topbar"><div className="brand"><div className="mark">F</div><div><div className="eyebrow">LIVE SPORTS DATA PLATFORM</div><h1>FIBA Statistics <span>Cloud</span></h1></div></div><div className="connection"><i/> AUTO SYNC <small>5s refresh</small></div></header>
-    <section className="hero"><div><div className="eyebrow">AUTOMATED MATCH INTELLIGENCE</div><h2>One feed. Every match.<br/><em>Every statistic.</em></h2><p>FIBA TV Client data flows into the database automatically. Browse the original incoming messages, live match data and statistics below.</p></div><div className="hero-art"><div className="court"><div className="center-circle"/><div className="hoop left"/><div className="hoop right"/><b>FIBA</b></div></div></section>
+    <header className="topbar"><div className="brand"><div className="mark">F</div><div><div className="eyebrow">LIVE SPORTS DATA PLATFORM</div><h1>FIBA Statistics <span>Local</span></h1></div></div><div className="connection"><i/> AUTO SYNC <small>5s refresh</small></div></header>
+    <section className="hero"><div><div className="eyebrow">AUTOMATED MATCH INTELLIGENCE</div><h2>One feed. Every match.<br/><em>Every statistic.</em></h2><p>FIBA TV Client data is read directly from your local JSON archive. Browse incoming messages, live match data and calculated statistics below.</p></div><div className="hero-art"><div className="court"><div className="center-circle"/><div className="hoop left"/><div className="hoop right"/><b>FIBA</b></div></div></section>
     {error && <div className="notice">{error}</div>}
-    <section className="stats-grid">{([ ["Tournaments",counts?.tournaments], ["Matches",counts?.matches], ["Teams",counts?.teams], ["Players",counts?.players], ["Officials",counts?.officials], ["Raw feed messages",counts?.rawMessages] ] as [string,number|undefined][]).map(([label,value])=><article className="stat" key={label}><div>{label}</div><strong>{value ?? "—"}</strong><small>Database records</small></article>)}</section>
-    <section className="section-head"><div><div className="eyebrow">FIBA FEED INGESTION</div><h3>Automatically detected matches</h3></div><span className="live-pill">● CLOUD DATA</span></section>
+    <section className="stats-grid">{([ ["Tournaments",counts?.tournaments], ["Matches",counts?.matches], ["Teams",counts?.teams], ["Players",counts?.players], ["Officials",counts?.officials], ["Raw feed messages",counts?.rawMessages] ] as [string,number|undefined][]).map(([label,value])=><article className="stat" key={label}><div>{label}</div><strong>{value ?? "—"}</strong><small>Local feed data</small></article>)}</section>
+    <section className="section-head"><div><div className="eyebrow">FIBA FEED INGESTION</div><h3>Automatically detected matches</h3></div><span className="live-pill">● LOCAL JSON</span></section>
     <section className="match-list">{matches.length ? matches.map(m=><article className="match" key={m.matchId}><div className="match-meta"><span>MATCH {m.matchNumber || m.matchId}</span><span>{m.status || "FEED RECEIVED"}</span></div><div className="scoreline"><div><b>{m.homeTeam || "Home team pending"}</b><strong>{m.homeScore ?? "–"}</strong></div><label>VS</label><div><b>{m.awayTeam || "Away team pending"}</b><strong>{m.awayScore ?? "–"}</strong></div></div><footer><span>{m.matchName || "FIBA Match"}</span><span>{m.venue || "Venue from feed pending"}</span><span>{m.period ? `Q${m.period}` : ""} {m.clock || ""}</span></footer></article>) : <div className="empty"><div className="empty-icon">⌁</div><h4>Waiting for FIBA feed</h4><p>When the venue agent connects, matches, teams, players and officials will appear here automatically.</p></div>}</section>
     <section className="section-head live-stats-heading"><div><div className="eyebrow">LIVE PLAYER PERFORMANCE</div><h3>Live Match Top Scorers</h3><p className="section-sub">Team leaders with points and shooting accuracy, updated from the latest FIBA boxscore.</p></div><span className="live-pill">● LIVE · 3s SYNC</span></section>
     <section className="live-stats-panel">
@@ -83,7 +87,7 @@ export default function Home() {
         <label>SELECT MATCH<select value={liveMatchId} onChange={e=>setLiveMatchId(e.target.value)}><option value="">Choose a match</option>{matches.map(m=><option key={m.matchId} value={m.matchId}>{"Match "+(m.matchNumber||m.matchId)+" · "+(m.homeTeam||"Home")+" vs "+(m.awayTeam||"Away")}</option>)}</select></label>
         <span className="live-last-update">{liveUpdated?"Updated "+liveUpdated:"Waiting for live data"}</span>
       </div>
-      {liveError && <div className="live-hint">{liveError} Confirm that the FIBA agent is connected and boxscore feed is arriving.</div>}
+      {liveError && <div className="live-hint">{liveError} Confirm that the local recorder is running and boxscore feed is arriving.</div>}
       <div className="top-scorer-grid">
         {[{number:1,label:"HOME TEAM",team:liveStats?.home},{number:2,label:"AWAY TEAM",team:liveStats?.away}].map(side=>{
           const leaders=getTeamTop(side.number);
@@ -144,7 +148,7 @@ export default function Home() {
         </article>;
       })}
     </section>
-    <section className="section-head raw-heading"><div><div className="eyebrow">DATABASE · ORIGINAL PAYLOADS</div><h3>Raw Feed Explorer</h3><p className="section-sub">Incoming FIBA TV Client messages stored in the database. Select a row to inspect its complete JSON.</p></div><span className="live-pill">{totalFiltered.toLocaleString()} RECORDS</span></section>
+    <section className="section-head raw-heading"><div><div className="eyebrow">LOCAL STORAGE · ORIGINAL PAYLOADS</div><h3>Raw Feed Explorer</h3><p className="section-sub">Latest FIBA TV Client messages saved on this PC. Select a feed to inspect its complete JSON.</p></div><span className="live-pill">{totalFiltered.toLocaleString()} RECORDS</span></section>
     <section className="feed-filters">
       <label>FEED TYPE<select value={filterType} onChange={e=>setFilterType(e.target.value)}><option value="">All feed types</option>{feedTypes.map(x=><option key={x.feedType} value={x.feedType}>{x.feedType} ({x.count})</option>)}</select></label>
       <label>MATCH ID<input value={filterMatch} onChange={e=>setFilterMatch(e.target.value)} placeholder="All matches"/></label>
@@ -158,6 +162,6 @@ export default function Home() {
         {selected?<pre className="json-view">{JSON.stringify(selected.payload,null,2)}</pre>:<div className="feed-empty json-empty">Raw JSON payload will appear here.</div>}
       </div>
     </section>
-    <footer className="foot">FIBA STATISTICS CLOUD <span>Independent platform · Original feed archive</span></footer>
+    <footer className="foot">FIBA STATISTICS LOCAL <span>Local JSON archive · No cloud database</span></footer>
   </main>;
 }
